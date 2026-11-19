@@ -21,7 +21,7 @@ if (!fs.existsSync(DATA_DIR)) {
 // Default settings if file does not exist
 if (!fs.existsSync(SETTINGS_FILE)) {
   const defaultSettings = {
-    companyName: 'SENTINEL AWARDS & TROPHIES',
+    companyName: 'SENTINEL INVOICE',
     companyReg: 'SSM: 202401038291 (1584140-T)',
     companyAddress: 'No. 18, Jalan Niaga Perdana 3/1, Kawasan Perindustrian Temasya, 40150 Shah Alam, Selangor',
     companyPhone: '+60 19-382 9102 / +60 3-5569 8201',

@@ -4,7 +4,7 @@ import {
   TRANSPORT_PRESETS,
   SERVICE_PRESETS,
   DEFAULT_BANK_INFO
-} from './catalog-data.js?v=2.2';
+} from './catalog-data.js?v=2.3';
 
 // Convert number to Ringgit Malaysia words in Malay
 function numberToMalayWords(amount) {
@@ -84,7 +84,7 @@ const state = {
   date: new Date().toISOString().split('T')[0],
   validity: '30 Hari',
   company: {
-    name: 'SENTINEL AWARDS & TROPHIES',
+    name: 'SENTINEL INVOICE',
     reg: 'SSM: 202401038291 (1584140-T)',
     address: 'No. 18, Jalan Niaga Perdana 3/1, Kawasan Perindustrian Temasya, 40150 Shah Alam, Selangor',
     phone: '+60 19-382 9102 / +60 3-5569 8201',
@@ -129,6 +129,24 @@ function generateDocNumber(type) {
 // LocalStorage Persistence Helpers
 function loadStateFromStorage() {
   try {
+    const savedStep = localStorage.getItem('sentinel_invoice_step');
+    if (savedStep) {
+      const parsedStep = parseInt(savedStep, 10);
+      if (parsedStep >= 1 && parsedStep <= 4) {
+        state.currentStep = parsedStep;
+      }
+    }
+
+    const savedDocType = localStorage.getItem('sentinel_invoice_doctype');
+    if (savedDocType) {
+      state.docType = savedDocType;
+    }
+
+    const savedDocNum = localStorage.getItem('sentinel_invoice_docnum');
+    if (savedDocNum) {
+      state.invoiceNumber = savedDocNum;
+    }
+
     const savedCust = localStorage.getItem('sentinel_invoice_cust');
     if (savedCust) {
       state.customer = { ...state.customer, ...JSON.parse(savedCust) };
@@ -143,6 +161,11 @@ function loadStateFromStorage() {
     if (savedTrans) {
       state.transport = JSON.parse(savedTrans);
     }
+
+    const savedServices = localStorage.getItem('sentinel_invoice_services');
+    if (savedServices) {
+      state.services = JSON.parse(savedServices);
+    }
   } catch (e) {
     console.warn('Could not load cached state:', e);
   }
@@ -150,9 +173,13 @@ function loadStateFromStorage() {
 
 function saveStateToStorage() {
   try {
+    localStorage.setItem('sentinel_invoice_step', state.currentStep.toString());
+    localStorage.setItem('sentinel_invoice_doctype', state.docType);
+    localStorage.setItem('sentinel_invoice_docnum', state.invoiceNumber);
     localStorage.setItem('sentinel_invoice_cust', JSON.stringify(state.customer));
     localStorage.setItem('sentinel_invoice_cart', JSON.stringify(state.cart));
     localStorage.setItem('sentinel_invoice_trans', JSON.stringify(state.transport));
+    localStorage.setItem('sentinel_invoice_services', JSON.stringify(state.services));
   } catch (e) {
     console.warn('Could not save state to storage:', e);
   }
@@ -176,12 +203,22 @@ function showToast(message) {
 // ========================================================
 function goToStep(stepNumber) {
   // If moving past Step 1, ensure minimum customer name or org exists
-  if (stepNumber > 1 && !state.customer.org && !state.customer.pic) {
+  if (stepNumber > 1 && !state.customer.org && !state.customer.pic && state.cart.length === 0) {
     showToast('Sila lengkapkan maklumat organisasi / pelanggan dahulu.');
     stepNumber = 1;
   }
 
   state.currentStep = stepNumber;
+  saveStateToStorage();
+
+  // Sync with URL hash without jumping
+  if (window.location.hash !== `#step${stepNumber}`) {
+    try {
+      history.replaceState(null, '', `#step${stepNumber}`);
+    } catch (e) {
+      window.location.hash = `step${stepNumber}`;
+    }
+  }
 
   // Toggle Step Views
   const views = [1, 2, 3, 4];
@@ -1199,7 +1236,7 @@ function setupInvoiceActionButtons() {
     const malayWords = numberToMalayWords(totals.grandTotal);
 
     const message = 
-`🏆 *SENTINEL AWARDS & TROPHIES*
+`🏆 *SENTINEL INVOICE*
 *${docTitles[state.docType] || 'DOKUMEN RASMI'}*
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 📄 *No. Dokumen:* ${state.invoiceNumber}
@@ -1264,12 +1301,34 @@ document.addEventListener('DOMContentLoaded', () => {
   setupInvoiceActionButtons();
   setupWizardNav();
 
-  // If customer is already filled, can start at catalog or step 1
-  if (state.customer.org || state.customer.pic) {
-    updateHeaderCustomerTag();
-    // Start at Step 1 or Step 2
-    goToStep(1);
+  // Determine active step on page reload/load:
+  // Priority 1: URL hash (#step1, #step2, #step3, #step4)
+  // Priority 2: Last saved step in localStorage (state.currentStep)
+  // Priority 3: Fallback to Step 1
+  const hashMatch = (window.location.hash || '').match(/step([1-4])/i);
+  let targetStep = hashMatch ? parseInt(hashMatch[1], 10) : state.currentStep;
+
+  if (!targetStep || targetStep < 1 || targetStep > 4) {
+    targetStep = 1;
+  }
+
+  updateHeaderCustomerTag();
+
+  // If user has customer details or cart, restore to their active step!
+  if (targetStep > 1 && (state.customer.org || state.customer.pic || state.cart.length > 0)) {
+    goToStep(targetStep);
   } else {
     goToStep(1);
   }
+
+  // Handle browser Back / Forward navigation
+  window.addEventListener('hashchange', () => {
+    const match = (window.location.hash || '').match(/step([1-4])/i);
+    if (match) {
+      const step = parseInt(match[1], 10);
+      if (step !== state.currentStep) {
+        goToStep(step);
+      }
+    }
+  });
 });
