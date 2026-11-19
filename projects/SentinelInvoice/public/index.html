@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentinel Invoice & Quotation Studio | invoice.sentinelai.studio</title>
+  <meta name="description" content="Automated Customer-Ready Quotation & Invoice Generator for Trophies, Medals & Plaques in Malaysia.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="app-navbar no-print">
+    <div class="brand-wrapper">
+      <div class="brand-icon">🏆</div>
+      <div>
+        <h1 class="brand-title">SENTINEL INVOICE STUDIO</h1>
+        <div class="brand-subtitle">Automated Quotation & Invoice System • invoice.sentinelai.studio</div>
+      </div>
+    </div>
+
+    <div class="nav-actions">
+      <button type="button" class="btn btn-outline" id="btnOpenHistory" title="Buka Rekod Sebut Harga">
+        📁 Rekod Invois <span class="badge-tag" id="historyCountBadge">0</span>
+      </button>
+      <button type="button" class="btn btn-outline" id="btnOpenSettings" title="Tetapan Syarikat & Akaun Bank">
+        ⚙️ Profil & Bank
+      </button>
+      <button type="button" class="btn btn-whatsapp" id="btnShareWhatsApp" title="Hantar Sebut Harga Terus ke WhatsApp Guru / Pelanggan">
+        📱 Hantar WhatsApp
+      </button>
+      <button type="button" class="btn btn-primary" id="btnSaveServer" title="Simpan ke Pangkalan Data">
+        💾 Simpan
+      </button>
+      <button type="button" class="btn btn-accent" id="btnPrintPdf" title="Cetak atau Muat Turun sebagai PDF A4">
+        🖨️ Cetak / PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Split Layout -->
+  <main class="main-layout">
+    
+    <!-- Left Pane: Interactive Order Builder -->
+    <aside class="builder-sidebar no-print">
+      <div class="builder-header">
+        <!-- Quick Template Buttons -->
+        <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; margin-bottom: 0.35rem; text-transform: uppercase;">
+          ⚡ Contoh Pantas (1-Click Templates):
+        </div>
+        <div class="template-buttons">
+          <button type="button" class="template-btn" id="btnTplSukan">🏃 Sukan Sekolah</button>
+          <button type="button" class="template-btn" id="btnTplGraduasi">🎓 Konvokesyen Pra</button>
+          <button type="button" class="template-btn" id="btnTplVip">🎁 Cenderamata VIP</button>
+        </div>
+
+        <!-- Sidebar Tab Navigation -->
+        <nav class="tab-nav">
+          <button type="button" class="tab-btn active" data-tab="tab-catalog">
+            <span>📦</span> Katalog
+          </button>
+          <button type="button" class="tab-btn" data-tab="tab-items">
+            <span>📋</span> Pilihan (<span id="tabItemCount">3</span>)
+          </button>
+          <button type="button" class="tab-btn" data-tab="tab-customer">
+            <span>👤</span> Pelanggan
+          </button>
+          <button type="button" class="tab-btn" data-tab="tab-extras">
+            <span>🚚</span> Penghantaran
+          </button>
+        </nav>
+      </div>
+
+      <div class="builder-content">
+
+        <!-- TAB 1: CATALOGUE EXPLORER -->
+        <div id="tab-catalog" class="tab-pane" style="display: block;">
+          <div class="catalog-search-bar">
+            <input type="text" id="catalogSearchInput" class="form-input" placeholder="🔍 Cari kod (Cth: ACR-MEDAL, WS-8001, PMT) atau nama item...">
+          </div>
+
+          <!-- Category Chips -->
+          <div class="category-chips" id="categoryChips"></div>
+
+          <!-- Product Grid -->
+          <div class="catalog-grid" id="catalogGrid"></div>
+        </div>
+
+        <!-- TAB 2: SELECTED ITEMS & QTY -->
+        <div id="tab-items" class="tab-pane" style="display: none;">
+          <div class="b-card">
+            <div class="b-card-title">
+              <span>Item Dalam Sebut Harga</span>
+              <button type="button" class="btn btn-sm btn-outline" id="btnOpenCustomItem">
+                + Tambah Item Khas
+              </button>
+            </div>
+            <div id="builderItemsList"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: CUSTOMER & EVENT INFO -->
+        <div id="tab-customer" class="tab-pane" style="display: none;">
+          <div class="b-card">
+            <div class="b-card-title">Maklumat Sekolah / Pelanggan</div>
+
+            <div class="form-group">
+              <label class="form-label">Nama Sekolah / Agensi / Syarikat:</label>
+              <input type="text" id="inputCustomerOrg" class="form-input" placeholder="Cth: SK Seksyen 19 Shah Alam">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Nama Guru / Pegawai (PIC):</label>
+              <input type="text" id="inputCustomerPic" class="form-input" placeholder="Cth: Cikgu Roslan bin Md Isa (Setiausaha Sukan)">
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">No. Telefon / WhatsApp:</label>
+                <input type="text" id="inputCustomerPhone" class="form-input" placeholder="Cth: 019-283 7192">
+              </div>
+              <div class="form-group">
+                <label class="form-label">E-mel:</label>
+                <input type="email" id="inputCustomerEmail" class="form-input" placeholder="Cth: skseksyen19@moe.gov.my">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Alamat Penghantaran / Bil:</label>
+              <textarea id="inputCustomerAddress" class="form-textarea" rows="2" placeholder="Alamat lengkap penghantaran sekolah atau dewan majlis"></textarea>
+            </div>
+          </div>
+
+          <div class="b-card" style="margin-top: 1rem;">
+            <div class="b-card-title">Butiran Dokumen & Rujukan</div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">No. Sebut Harga / Invois:</label>
+                <input type="text" id="inputInvoiceNo" class="form-input">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tarikh Dokumen:</label>
+                <input type="date" id="inputDate" class="form-input">
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Tempoh Sah (Validity):</label>
+                <input type="text" id="inputValidity" class="form-input" value="30 Hari">
+              </div>
+              <div class="form-group">
+                <label class="form-label">No. Rujukan Pesanan / LPO:</label>
+                <input type="text" id="inputRefNo" class="form-input" placeholder="Cth: KPM.600-4/2/1 (42)">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: EXTRAS, TRANSPORT, SERVICES & DISCOUNTS -->
+        <div id="tab-extras" class="tab-pane" style="display: none;">
+          <!-- Transport Section -->
+          <div class="b-card">
+            <div class="b-card-title">🚚 Caj Penghantaran & Logistik</div>
+            <div class="form-group">
+              <label class="form-label">Pilihan Kaedah Penghantaran:</label>
+              <select id="selectTransport" class="form-select"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Amaun Caj Penghantaran (RM):</label>
+              <input type="number" step="0.50" id="inputTransportAmount" class="form-input" value="25.00">
+            </div>
+          </div>
+
+          <!-- Engraving & Artwork Services -->
+          <div class="b-card" style="margin-top: 1rem;">
+            <div class="b-card-title">✨ Cetakan Plat, Ukiran & Artwork</div>
+            <div class="form-group">
+              <label class="form-label">Pilihan Servis Tambahan:</label>
+              <select id="selectService" class="form-select"></select>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline" id="btnAddService" style="width: 100%;">
+              + Tambah Servis Ini Ke Sebut Harga
+            </button>
+          </div>
+
+          <!-- Rush Order & Discounts -->
+          <div class="b-card" style="margin-top: 1rem;">
+            <div class="b-card-title">⚡ Pesanan Segera, Diskaun & Cukai</div>
+            
+            <div class="form-group">
+              <label class="form-label">Tempoh Siap (Lead Time / Rush Fee):</label>
+              <select id="selectRushFee" class="form-select">
+                <option value="0">Standard (5 - 7 Hari Bekerja) - RM 0.00</option>
+                <option value="50">Pesanan Segera (3 Hari Bekerja) + RM 50.00</option>
+                <option value="100">Pesanan Kilat / Emergency (48 Jam) + RM 100.00</option>
+              </select>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Jenis Diskaun:</label>
+                <select id="selectDiscountType" class="form-select">
+                  <option value="fixed">Ringgit (RM)</option>
+                  <option value="percent">Peratus (%)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nilai Diskaun:</label>
+                <input type="number" id="inputDiscountVal" class="form-input" value="0" min="0">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Kadar Cukai Jualan / SST:</label>
+              <select id="selectTax" class="form-select">
+                <option value="0">0% (Dikecualikan / Tiada Cukai)</option>
+                <option value="6">6% SST</option>
+                <option value="8">8% SST</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Right Pane: Live Document Preview -->
+    <section class="preview-container">
+      
+      <!-- Preview Header Toolbar -->
+      <div class="preview-toolbar no-print">
+        <div class="doc-mode-toggle">
+          <button type="button" class="doc-mode-btn active" data-mode="quotation">Sebut Harga (Quotation)</button>
+          <button type="button" class="doc-mode-btn" data-mode="invoice">Invois (Tax Invoice)</button>
+          <button type="button" class="doc-mode-btn" data-mode="do">Nota Hantar (DO)</button>
+          <button type="button" class="doc-mode-btn" data-mode="receipt">Resit Rasmi</button>
+        </div>
+
+        <div style="font-size: 0.8rem; color: #64748b; font-weight: 600;">
+          📄 Format Piawai A4 (Pratonton Masa Nyata)
+        </div>
+      </div>
+
+      <!-- The Official A4 Printable Invoice Sheet -->
+      <article class="invoice-sheet" id="invoiceSheet">
+        
+        <!-- Header -->
+        <div class="sheet-header">
+          <div class="company-branding">
+            <h2 class="company-logo-text" id="sheetCompanyName">SENTINEL AWARDS & TROPHIES</h2>
+            <div class="company-tagline">Pakar Piala, Medal & Cenderamata Rasmi Sekolah & Korporat</div>
+            <div class="company-meta-text">
+              <div id="sheetCompanyReg">SSM: 202401038291 (1584140-T)</div>
+              <div id="sheetCompanyAddress">No. 18, Jalan Niaga Perdana 3/1, Kawasan Perindustrian Temasya, 40150 Shah Alam, Selangor</div>
+              <div id="sheetCompanyContact">Tel: +60 19-382 9102 | E-mel: sales@sentinelai.studio</div>
+            </div>
+          </div>
+
+          <div class="doc-headline-block">
+            <span class="status-badge draft" id="sheetStatusBadge">DRAFT</span>
+            <h1 class="doc-title-main" id="docTitleMain">SEBUT HARGA RASMI</h1>
+            <div class="doc-title-sub" id="docTitleSub">OFFICIAL QUOTATION</div>
+          </div>
+        </div>
+
+        <!-- Meta Grid: Customer Info & Doc Numbers -->
+        <div class="sheet-meta-grid">
+          <div>
+            <div class="meta-box-title">Kepada (Penerima / Bil Kepada):</div>
+            <div class="customer-name-display" id="sheetCustomerOrg">SK Seksyen 19 Shah Alam</div>
+            <div class="customer-pic-display" id="sheetCustomerPic">U/P: Cikgu Roslan bin Md Isa</div>
+            <div class="customer-address-display" id="sheetCustomerContact">Tel: 019-283 7192</div>
+            <div class="customer-address-display" id="sheetCustomerAddress">Jalan Gelora 19/46, Seksyen 19, 40300 Shah Alam, Selangor</div>
+          </div>
+
+          <div>
+            <div class="meta-box-title">Butiran Dokumen:</div>
+            <table class="meta-info-table">
+              <tr>
+                <td id="sheetInvoiceNoLabel">No. Sebut Harga:</td>
+                <td id="sheetInvoiceNo">SA-202611-001</td>
+              </tr>
+              <tr>
+                <td>Tarikh:</td>
+                <td id="sheetDate">2026-11-19</td>
+              </tr>
+              <tr>
+                <td>Tempoh Sah:</td>
+                <td id="sheetValidity">30 Hari</td>
+              </tr>
+              <tr>
+                <td>No. Rujukan / LPO:</td>
+                <td id="sheetRefNo">KPM.600-4/2/1 (42)</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+        <!-- Itemized Products Table -->
+        <table class="items-table">
+          <thead>
+            <tr>
+              <th class="text-center" style="width: 38px;">Bil</th>
+              <th>Keterangan Item & Spesifikasi</th>
+              <th class="text-center" style="width: 75px;">Kuantiti</th>
+              <th class="text-right" style="width: 105px;">Harga (RM)</th>
+              <th class="text-right" style="width: 115px;">Jumlah (RM)</th>
+            </tr>
+          </thead>
+          <tbody id="sheetItemsTbody">
+            <!-- Dynamic Items Rows injected via JavaScript -->
+          </tbody>
+        </table>
+
+        <!-- Calculations & Totals Grid -->
+        <div class="totals-grid">
+          <div class="words-and-notes">
+            <!-- Amount in words -->
+            <div class="amount-in-words-box">
+              <div class="words-label">Jumlah Dalam Perkataan (Ringgit Malaysia):</div>
+              <div class="words-text" id="sheetWordsText">RINGGIT MALAYSIA LAPAN RATUS LIMA PULUH SAHAJA</div>
+            </div>
+
+            <!-- Bank & Payment Terms -->
+            <div class="payment-banking-box">
+              <div class="banking-header">
+                <span>🏦</span> Maklumat Pembayaran Bank Rasmi
+              </div>
+              <div class="banking-detail-line">Bank: <strong id="sheetBankName">Maybank Islamic Berhad</strong></div>
+              <div class="banking-detail-line">No. Akaun: <strong id="sheetBankAccNo">5123 4567 8901</strong></div>
+              <div class="banking-detail-line">Penama Akaun: <strong id="sheetBankHolder">SENTINEL AWARDS & TROPHIES ENTERPRISE</strong></div>
+              <div style="font-size: 0.7rem; color: #78350f; margin-top: 0.4rem; line-height: 1.35;">
+                * Pesanan Tempatan Kerajaan (LO/LPO Sekolah KPM / e-Perolehan) diterima.<br>
+                * Pelanggan Swasta/Individu: 50% deposit pengesahan, baki 50% sebelum penghantaran.
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <table class="summary-table">
+              <tr>
+                <td>Subtotal Item Produk:</td>
+                <td id="sheetSubtotal">RM 0.00</td>
+              </tr>
+              <tr id="sheetTransportRow" style="display: none;">
+                <td id="sheetTransportLabel">Caj Penghantaran:</td>
+                <td id="sheetTransportVal">RM 0.00</td>
+              </tr>
+              <tr id="sheetServicesRow" style="display: none;">
+                <td id="sheetServicesLabel">Servis & Cetakan:</td>
+                <td id="sheetServicesVal">RM 0.00</td>
+              </tr>
+              <tr id="sheetRushRow" style="display: none;">
+                <td>Caj Pesanan Segera (Rush Order):</td>
+                <td id="sheetRushVal">RM 0.00</td>
+              </tr>
+              <tr id="sheetDiscountRow" style="display: none; color: #dc2626;">
+                <td>Diskaun / Rebat Khas:</td>
+                <td id="sheetDiscountVal">- RM 0.00</td>
+              </tr>
+              <tr id="sheetTaxRow" style="display: none;">
+                <td id="sheetTaxLabel">Cukai Jualan/SST (0%):</td>
+                <td id="sheetTaxVal">RM 0.00</td>
+              </tr>
+              <tr class="grand-total-row">
+                <td>JUMLAH KESELURUHAN:</td>
+                <td id="sheetGrandTotal">RM 0.00</td>
+              </tr>
+            </table>
+
+            <!-- DuitNow QR display -->
+            <div style="margin-top: 1rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem;">
+              <div style="text-align: right; font-size: 0.72rem; color: #64748b;">
+                <strong>Imbas DuitNow QR</strong><br>
+                Bayaran Perbankan Pantas
+              </div>
+              <img id="sheetDuitNowQr" src="" alt="DuitNow QR" style="width: 70px; height: 70px; border-radius: 4px; border: 1px solid #cbd5e1;">
+            </div>
+          </div>
+        </div>
+
+        <!-- Sign-Off & Official Verification Footer -->
+        <div class="sheet-signatures">
+          <div>
+            <div class="sig-box-title">Disediakan Oleh (Pihak Pembekal):</div>
+            <div class="sig-space">
+              <div class="stamp-placeholder">COP RASMI</div>
+            </div>
+            <div class="sig-meta-line">Tandatangan & Cop Syarikat</div>
+            <div class="sig-meta-line" style="font-weight: 700;">SENTINEL AWARDS & TROPHIES</div>
+            <div class="sig-meta-line">Tarikh: <span id="sigDatePrepared">2026-11-19</span></div>
+          </div>
+
+          <div>
+            <div class="sig-box-title">Pengesahan & Penerimaan Pelanggan:</div>
+            <div class="sig-space"></div>
+            <div class="sig-meta-line">Tandatangan Pegawai / Cop Sekolah:</div>
+            <div class="sig-meta-line">Nama Penuh: _______________________________</div>
+            <div class="sig-meta-line">No. KP / Jawatan: __________________________</div>
+            <div class="sig-meta-line">Tarikh: ____________________________________</div>
+          </div>
+        </div>
+
+      </article>
+
+    </section>
+
+  </main>
+
+  <!-- MODAL: Product Spec & Quantity Customizer -->
+  <div class="modal-overlay" id="productModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalProductTitle">Pilih Spesifikasi Produk</h3>
+        <button type="button" class="btn btn-sm btn-outline" id="modalCloseCross">✕</button>
+      </div>
+      <div class="modal-body" id="modalProductBody">
+        <!-- Injected dynamically -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnCancelModal">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmAdd">Tambah Ke Sebut Harga</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Custom Item Creator -->
+  <div class="modal-overlay" id="customItemModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Tambah Item / Caj Khas</h3>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nama Item / Servis Khas:</label>
+          <input type="text" id="customItemName" class="form-input" placeholder="Cth: Reben Tambahan Bercetak / Banner Majlis">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Spesifikasi / Catatan:</label>
+          <input type="text" id="customItemSpec" class="form-input" placeholder="Cth: Lebar 25mm, Cetakan Emas Panas 100 Meter">
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Kuantiti (Qty):</label>
+            <input type="number" id="customItemQty" class="form-input" value="1" min="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Harga Seunit (RM):</label>
+            <input type="number" step="0.10" id="customItemPrice" class="form-input" value="10.00" min="0">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btnCancelCustom">Batal</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmCustom">Tambah Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings Profile & Bank -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ Tetapan Syarikat & Akaun Bank</h3>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nama Syarikat / Perniagaan:</label>
+          <input type="text" id="cfgCompanyName" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">No. Pendaftaran Perniagaan (SSM):</label>
+          <input type="text" id="cfgCompanyReg" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Alamat Perniagaan:</label>
+          <input type="text" id="cfgCompanyAddress" class="form-input">
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">No. Telefon:</label>
+            <input type="text" id="cfgCompanyPhone" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">E-mel:</label>
+            <input type="email" id="cfgCompanyEmail" class="form-input">
+          </div>
+        </div>
+        <hr style="margin: 1rem 0; border: none; border-top: 1px solid #e2e8f0;">
+        <div class="form-group">
+          <label class="form-label">Nama Bank:</label>
+          <input type="text" id="cfgBankName" class="form-input" placeholder="Maybank / CIMB / Bank Islam">
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">No. Akaun Bank:</label>
+            <input type="text" id="cfgBankAccNo" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nama Pemegang Akaun:</label>
+            <input type="text" id="cfgBankHolder" class="form-input">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btnSaveSettings">Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Saved Invoices List -->
+  <div class="modal-overlay" id="invoicesListModal">
+    <div class="modal-card" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 class="modal-title">📁 Sejarah Sebut Harga & Invois</h3>
+        <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('invoicesListModal').classList.remove('active')">✕</button>
+      </div>
+      <div class="modal-body" id="invoicesListBody"></div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module" src="catalog-data.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

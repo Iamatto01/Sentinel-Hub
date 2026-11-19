@@ -23,6 +23,7 @@ This document acts as the persistent, living memory across all AI agent sessions
 | **8016** | SentinelWeb | **PM2** (`sentinel-web`) | Web crawler/dashboard |
 | **8028** | SentinelAlong | **PM2** (`sentinel-along`) | Floorplan & Room Sketcher (`along.sentinelai.studio`) |
 | **8029** | SentinelArcuz | **PM2** (`sentinel-arcuz`) | Arcuz automation |
+| **8030** | SentinelInvoice | **PM2** (`sentinel-invoice`) | Trophy & Medal Invoice Studio (`invoice.sentinelai.studio`) |
 | **55553**| MSF RPC Daemon | **systemd** (`sentinelai.service`) | `/usr/bin/msfrpcd` (localhost only) |
 | **11434**| Ollama N100 | **Docker** (`ollama-probe`) | Local quantized models |
 

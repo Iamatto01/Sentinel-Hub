@@ -1,0 +1,22 @@
+{
+  "name": "sentinel-invoice",
+  "version": "1.0.0",
+  "description": "Automated Quotation & Invoice Generator for Sentinel Trophy & Medal Catalogue",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "invoice",
+    "quotation",
+    "sebut-harga",
+    "trophy",
+    "medal",
+    "plaque",
+    "sentinel"
+  ],
+  "author": "Sentinel",
+  "license": "ISC"
+}

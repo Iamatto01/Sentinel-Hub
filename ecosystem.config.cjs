@@ -32,7 +32,9 @@
  *   8007  sentinel-tree        static file server   (CLI flag)
  *   8009  sentinel-threat      static file server   (CLI flag)
  *   8016  sentinel-web         SentinelWeb          (declared here — no other source)
+ *   8028  sentinel-along       floorplan sketcher   (along.sentinelai.studio)
  *   8029  sentinel-arcuz       game server          (code default)
+ *   8030  sentinel-invoice     invoice studio       (invoice.sentinelai.studio)
  *   20128 OmniRoute (docker)   NOT a PM2 app — see deploy-omniroute.sh
  *   55553 msfrpcd              NOT a PM2 app — see sentinelai.service
  *
@@ -244,6 +246,27 @@ module.exports = {
       autorestart: true,
       watch: false,
       max_memory_restart: '256M',
+    },
+
+    // ---------------------------------------------------------------------
+    // SentinelInvoice — Automated Trophy, Medal & Plaque Invoice & Quotation Studio
+    // Serves invoice.sentinelai.studio on port 8030.
+    // ---------------------------------------------------------------------
+    {
+      name: 'sentinel-invoice',
+      script: '/usr/bin/node',
+      args: ['/home/kali/server/SentinelInvoice/server.js'],
+      cwd: '/home/kali/server/SentinelInvoice',
+      instances: 1,
+      exec_mode: 'fork',
+      autorestart: true,
+      watch: false,
+      max_memory_restart: '256M',
+      env: {
+        NODE_ENV: 'production',
+        PORT: '8030',
+        HOST: '0.0.0.0',
+      },
     },
 
     // ---------------------------------------------------------------------
