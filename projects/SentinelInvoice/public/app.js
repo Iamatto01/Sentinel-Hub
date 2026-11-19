@@ -4,9 +4,9 @@ import {
   TRANSPORT_PRESETS,
   SERVICE_PRESETS,
   DEFAULT_BANK_INFO
-} from './catalog-data.js';
+} from './catalog-data.js?v=2.1';
 
-// Convert number to Ringgit Malaysia words
+// Convert number to Ringgit Malaysia words in Malay
 function numberToMalayWords(amount) {
   const units = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Lapan', 'Sembilan'];
   const teens = ['Sepuluh', 'Sebelas', 'Dua Belas', 'Tiga Belas', 'Empat Belas', 'Lima Belas', 'Enam Belas', 'Tujuh Belas', 'Lapan Belas', 'Sembilan Belas'];
@@ -42,14 +42,13 @@ function numberToMalayWords(amount) {
     return group;
   }
 
-  if (amount === 0) return 'RINGGIT MALAYSIA SIFAR SAHAJA';
+  if (!amount || amount <= 0) return 'RINGGIT MALAYSIA SIFAR SAHAJA';
 
   const ringgit = Math.floor(amount);
   const sen = Math.round((amount - ringgit) * 100);
 
   let result = '';
 
-  // Millions
   const millions = Math.floor(ringgit / 1000000);
   const thousands = Math.floor((ringgit % 1000000) / 1000);
   const ones = ringgit % 1000;
@@ -77,17 +76,13 @@ function numberToMalayWords(amount) {
   return result + ' SAHAJA';
 }
 
-// Global State
+// Global Application State
 const state = {
-  currentInvoiceId: null,
+  currentStep: 1, // 1: Customer Form, 2: Catalog, 3: Cart Review, 4: Final Invoice
   docType: 'quotation', // 'quotation' | 'invoice' | 'do' | 'receipt'
-  status: 'draft',
-  invoiceNumber: 'SA-202611-' + Math.floor(100 + Math.random() * 900),
+  invoiceNumber: generateDocNumber('quotation'),
   date: new Date().toISOString().split('T')[0],
   validity: '30 Hari',
-  eventDate: '',
-  deliveryDueDate: '',
-  refNo: 'KPM.600-4/2/1 (42)',
   company: {
     name: 'SENTINEL AWARDS & TROPHIES',
     reg: 'SSM: 202401038291 (1584140-T)',
@@ -97,209 +92,424 @@ const state = {
     website: 'invoice.sentinelai.studio'
   },
   customer: {
-    org: 'SK Seksyen 19 Shah Alam',
-    pic: 'Cikgu Roslan bin Md Isa (Setiausaha Sukan)',
-    phone: '019-283 7192',
-    email: 'skseksyen19@moe.gov.my',
-    address: 'Jalan Gelora 19/46, Seksyen 19, 40300 Shah Alam, Selangor'
+    org: '',
+    pic: '',
+    phone: '',
+    address: '',
+    email: '',
+    refNo: ''
   },
-  items: [
-    {
-      id: 'item-1',
-      catalogId: 'acr-001',
-      code: 'ACR-MEDAL',
-      name: 'Colourful Acrylic Medal (Custom Die-Cut 70x70mm)',
-      spec: 'Emas / Lanyard Songket Hitam Emas (Tebal 5mm UV Print)',
-      qty: 120,
-      unitPrice: 7.50,
-      isTiered: true,
-      priceTiers: [
-        { min: 100, max: 299, price: 7.50 },
-        { min: 300, max: 499, price: 6.50 },
-        { min: 500, max: 99999, price: 5.50 }
-      ]
-    },
-    {
-      id: 'item-2',
-      catalogId: 'chg-205',
-      code: 'CHG 205',
-      name: 'Medal Besi Bintang Melingkar (Star Border)',
-      spec: 'Set Sukan: Emas, Perak & Gangsa (Normal Ribbon)',
-      qty: 60,
-      unitPrice: 5.80,
-      isTiered: false
-    },
-    {
-      id: 'item-3',
-      catalogId: 'alt-008',
-      code: 'ALT-008',
-      name: 'Piala Obor Kejohanan (Torch Cup Set A/B/C)',
-      spec: 'Saiz A (340mm), Saiz B (320mm), Saiz C (295mm)',
-      qty: 3,
-      unitPrice: 22.00,
-      isTiered: false
-    }
-  ],
+  cart: [], // Array of items
   transport: {
     presetId: 'courier-standard',
     name: 'Kurier Standard Semenanjung (PosLaju / J&T)',
-    amount: 25.00
+    amount: 20.00
   },
-  services: [
-    {
-      id: 'srv-1',
-      presetId: 'sticker-free',
-      name: 'Pelekat Standard Berwarna (Free Basic Sticker)',
-      amount: 0.00,
-      perUnit: false
-    }
-  ],
-  rushFee: 0,
-  discountType: 'fixed', // 'fixed' | 'percent'
-  discountValue: 0,
-  taxRate: 0,
-  bank: {
-    bankName: 'Maybank Islamic Berhad',
-    accountNumber: '5123 4567 8901',
-    accountHolder: 'SENTINEL AWARDS & TROPHIES ENTERPRISE'
-  },
+  services: [], // Array of add-ons
+  bank: DEFAULT_BANK_INFO,
   activeCategory: 'all',
-  searchQuery: ''
+  searchQuery: '',
+  selectedProductForModal: null
 };
 
-// Initialize Application
-document.addEventListener('DOMContentLoaded', async () => {
-  setupEventListeners();
-  renderCategories();
-  renderCatalog();
-  renderBuilderForm();
-  recalculateAndRender();
-  loadSavedInvoicesCount();
-});
+// Generate Clean Document Number based on DocType
+function generateDocNumber(type) {
+  const prefixMap = {
+    quotation: 'QT',
+    invoice: 'INV',
+    do: 'DO',
+    receipt: 'RCT'
+  };
+  const prefix = prefixMap[type] || 'DOC';
+  const yyyymm = new Date().toISOString().slice(0, 7).replace('-', '');
+  const rand = Math.floor(100 + Math.random() * 900);
+  return `${prefix}-${yyyymm}-${rand}`;
+}
 
-// Category Rendering
-function renderCategories() {
-  const container = document.getElementById('categoryChips');
+// LocalStorage Persistence Helpers
+function loadStateFromStorage() {
+  try {
+    const savedCust = localStorage.getItem('sentinel_invoice_cust');
+    if (savedCust) {
+      state.customer = { ...state.customer, ...JSON.parse(savedCust) };
+    }
+
+    const savedCart = localStorage.getItem('sentinel_invoice_cart');
+    if (savedCart) {
+      state.cart = JSON.parse(savedCart);
+    }
+
+    const savedTrans = localStorage.getItem('sentinel_invoice_trans');
+    if (savedTrans) {
+      state.transport = JSON.parse(savedTrans);
+    }
+  } catch (e) {
+    console.warn('Could not load cached state:', e);
+  }
+}
+
+function saveStateToStorage() {
+  try {
+    localStorage.setItem('sentinel_invoice_cust', JSON.stringify(state.customer));
+    localStorage.setItem('sentinel_invoice_cart', JSON.stringify(state.cart));
+    localStorage.setItem('sentinel_invoice_trans', JSON.stringify(state.transport));
+  } catch (e) {
+    console.warn('Could not save state to storage:', e);
+  }
+}
+
+// Toast Notification
+function showToast(message) {
+  const toast = document.getElementById('toastNotice');
+  const msgEl = document.getElementById('toastMsg');
+  if (!toast || !msgEl) return;
+
+  msgEl.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3200);
+}
+
+// ========================================================
+// STEP CONTROLLER & VIEW TRANSITIONS
+// ========================================================
+function goToStep(stepNumber) {
+  // If moving past Step 1, ensure minimum customer name or org exists
+  if (stepNumber > 1 && !state.customer.org && !state.customer.pic) {
+    showToast('Sila lengkapkan maklumat organisasi / pelanggan dahulu.');
+    stepNumber = 1;
+  }
+
+  state.currentStep = stepNumber;
+
+  // Toggle Step Views
+  const views = [1, 2, 3, 4];
+  views.forEach(step => {
+    const viewEl = document.getElementById(`view-step-${step}`);
+    const wizardEl = document.getElementById(`wizardStep${step}`);
+
+    if (viewEl) {
+      viewEl.style.display = (step === stepNumber) ? 'block' : 'none';
+    }
+
+    if (wizardEl) {
+      wizardEl.classList.remove('active', 'completed');
+      if (step === stepNumber) {
+        wizardEl.classList.add('active');
+      } else if (step < stepNumber) {
+        wizardEl.classList.add('completed');
+      }
+    }
+  });
+
+  // Update Header Customer Bar
+  updateHeaderCustomerTag();
+
+  // Step-specific renders
+  if (stepNumber === 1) {
+    syncCustomerInputs();
+  } else if (stepNumber === 2) {
+    renderCategoryPills();
+    renderShopProducts();
+    updateCartBadges();
+  } else if (stepNumber === 3) {
+    renderCartView();
+    updateCartBadges();
+  } else if (stepNumber === 4) {
+    renderInvoiceSheet();
+  }
+
+  // Smooth scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateHeaderCustomerTag() {
+  const tag = document.getElementById('headerCustomerTag');
+  const nameEl = document.getElementById('headerCustomerName');
+  if (!tag || !nameEl) return;
+
+  if (state.customer.org || state.customer.pic) {
+    tag.style.display = 'inline-flex';
+    nameEl.textContent = state.customer.org || state.customer.pic;
+  } else {
+    tag.style.display = 'none';
+  }
+}
+
+function updateCartBadges() {
+  const totalCount = state.cart.reduce((sum, item) => sum + (parseInt(item.qty, 10) || 0), 0);
+  const subtotal = state.cart.reduce((sum, item) => sum + ((parseFloat(item.unitPrice) || 0) * (parseInt(item.qty, 10) || 0)), 0);
+
+  // Top header badge
+  const headerBadge = document.getElementById('cartBadgeCount');
+  if (headerBadge) {
+    headerBadge.textContent = totalCount;
+  }
+
+  // Floating bottom bar in catalog view
+  const floatingBar = document.getElementById('floatingCartBar');
+  const floatingCount = document.getElementById('floatingCartCount');
+  const floatingTotal = document.getElementById('floatingCartTotal');
+
+  if (floatingBar) {
+    if (state.currentStep === 2 && totalCount > 0) {
+      floatingBar.style.display = 'block';
+      if (floatingCount) floatingCount.textContent = totalCount;
+      if (floatingTotal) floatingTotal.textContent = `RM ${subtotal.toFixed(2)}`;
+    } else {
+      floatingBar.style.display = 'none';
+    }
+  }
+}
+
+// ========================================================
+// STEP 1: CUSTOMER FORM LOGIC
+// ========================================================
+function syncCustomerInputs() {
+  const orgInput = document.getElementById('custOrg');
+  const nameInput = document.getElementById('custName');
+  const phoneInput = document.getElementById('custPhone');
+  const addrInput = document.getElementById('custAddress');
+  const emailInput = document.getElementById('custEmail');
+  const refInput = document.getElementById('custRefNo');
+
+  if (orgInput) orgInput.value = state.customer.org || '';
+  if (nameInput) nameInput.value = state.customer.pic || '';
+  if (phoneInput) phoneInput.value = state.customer.phone || '';
+  if (addrInput) addrInput.value = state.customer.address || '';
+  if (emailInput) emailInput.value = state.customer.email || '';
+  if (refInput) refInput.value = state.customer.refNo || '';
+}
+
+function setupCustomerForm() {
+  const form = document.getElementById('customerForm');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      state.customer.org = (document.getElementById('custOrg')?.value || '').trim();
+      state.customer.pic = (document.getElementById('custName')?.value || '').trim();
+      state.customer.phone = (document.getElementById('custPhone')?.value || '').trim();
+      state.customer.address = (document.getElementById('custAddress')?.value || '').trim();
+      state.customer.email = (document.getElementById('custEmail')?.value || '').trim();
+      state.customer.refNo = (document.getElementById('custRefNo')?.value || '').trim();
+
+      saveStateToStorage();
+      showToast('✅ Maklumat pelanggan disimpan! Sila pilih produk dari katalog.');
+      goToStep(2);
+    });
+  }
+
+  // Sample School Quick Fill
+  const btnSampleSchool = document.getElementById('btnQuickSampleSchool');
+  if (btnSampleSchool) {
+    btnSampleSchool.addEventListener('click', () => {
+      state.customer.org = 'SK Seksyen 19 Shah Alam';
+      state.customer.pic = 'Cikgu Roslan bin Md Isa (Setiausaha Sukan)';
+      state.customer.phone = '019-283 7192';
+      state.customer.address = 'Jalan Gelora 19/46, Seksyen 19, 40300 Shah Alam, Selangor';
+      state.customer.email = 'skseksyen19@moe.gov.my';
+      state.customer.refNo = 'KPM.600-4/2/1 (42)';
+      syncCustomerInputs();
+      showToast('💡 Contoh Sekolah KPM dimasukkan!');
+    });
+  }
+
+  // Sample Club Quick Fill
+  const btnSampleClub = document.getElementById('btnQuickSampleClub');
+  if (btnSampleClub) {
+    btnSampleClub.addEventListener('click', () => {
+      state.customer.org = 'Kelab Badminton Komuniti Petaling Jaya';
+      state.customer.pic = 'Encik Hafizul bin Rahman (Pengerusi Kelab)';
+      state.customer.phone = '012-345 6789';
+      state.customer.address = 'Dewan Serbaguna Seksyen 5, 46000 Petaling Jaya, Selangor';
+      state.customer.email = 'hafizul.badminton@gmail.com';
+      state.customer.refNo = 'KBKPJ-SUKAN-2026';
+      syncCustomerInputs();
+      showToast('💡 Contoh Kelab Sukan dimasukkan!');
+    });
+  }
+
+  // Header "Ubah" button
+  const btnEditHeader = document.getElementById('btnEditCustomerHeader');
+  if (btnEditHeader) {
+    btnEditHeader.addEventListener('click', () => {
+      goToStep(1);
+    });
+  }
+}
+
+// ========================================================
+// STEP 2: CATALOGUE ONLY (CLEAN SHOPPING)
+// ========================================================
+function renderCategoryPills() {
+  const container = document.getElementById('shopCategoryPills');
   if (!container) return;
 
   container.innerHTML = CATALOG_CATEGORIES.map(cat => `
-    <button type="button" class="chip ${state.activeCategory === cat.id ? 'active' : ''}" data-cat="${cat.id}">
+    <button type="button" class="cat-pill ${state.activeCategory === cat.id ? 'active' : ''}" data-cat="${cat.id}">
       <span>${cat.icon}</span> ${cat.name}
     </button>
   `).join('');
 
-  container.querySelectorAll('.chip').forEach(btn => {
+  container.querySelectorAll('.cat-pill').forEach(btn => {
     btn.addEventListener('click', () => {
       state.activeCategory = btn.getAttribute('data-cat');
-      renderCategories();
-      renderCatalog();
+      renderCategoryPills();
+      renderShopProducts();
     });
   });
 }
 
-// Catalog Grid Rendering
-function renderCatalog() {
-  const container = document.getElementById('catalogGrid');
+function renderShopProducts() {
+  const container = document.getElementById('shopProductsGrid');
   if (!container) return;
 
-  let filtered = CATALOG_PRODUCTS;
+  const query = (state.searchQuery || '').toLowerCase().trim();
 
-  if (state.activeCategory !== 'all') {
-    filtered = filtered.filter(p => p.category === state.activeCategory);
-  }
+  const filtered = CATALOG_PRODUCTS.filter(prod => {
+    const matchCat = (state.activeCategory === 'all' || prod.category === state.activeCategory);
+    if (!matchCat) return false;
 
-  if (state.searchQuery.trim()) {
-    const q = state.searchQuery.toLowerCase();
-    filtered = filtered.filter(p => 
-      p.name.toLowerCase().includes(q) ||
-      p.code.toLowerCase().includes(q) ||
-      p.description.toLowerCase().includes(q) ||
-      (p.categoryName && p.categoryName.toLowerCase().includes(q))
-    );
-  }
+    if (!query) return true;
+
+    const fullText = [
+      prod.code,
+      prod.name,
+      prod.description,
+      prod.categoryName,
+      prod.size,
+      `muka surat ${prod.page}`,
+      `page ${prod.page}`
+    ].join(' ').toLowerCase();
+
+    return fullText.includes(query);
+  });
 
   if (filtered.length === 0) {
     container.innerHTML = `
-      <div style="grid-column: 1 / -1; padding: 2rem; text-align: center; color: #64748b;">
-        <p style="font-size: 1.5rem; margin-bottom: 0.5rem;">🔍</p>
-        <p style="font-weight: 600;">Tiada produk dijumpai bagi carian "${state.searchQuery}".</p>
-        <p style="font-size: 0.75rem;">Sila cuba kata kunci lain atau pilih kategori Semua.</p>
+      <div style="grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; background: #ffffff; border-radius: 12px; border: 1px dashed #cbd5e1;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🔍</div>
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #334155;">Tiada produk dijumpai</h3>
+        <p style="font-size: 0.85rem; color: #64748b; margin-top: 0.25rem;">Cuba kata kunci lain seperti <em>"Medal"</em>, <em>"Piala"</em>, <em>"Plak"</em>, atau <em>"Kristal"</em>.</p>
+        <button type="button" class="btn btn-outline" style="margin-top: 1rem;" id="btnResetSearch">Reset Carian</button>
       </div>
     `;
+
+    document.getElementById('btnResetSearch')?.addEventListener('click', () => {
+      state.searchQuery = '';
+      state.activeCategory = 'all';
+      const searchInput = document.getElementById('shopSearchInput');
+      if (searchInput) searchInput.value = '';
+      renderCategoryPills();
+      renderShopProducts();
+    });
     return;
   }
 
-  container.innerHTML = filtered.map(item => `
-    <div class="catalog-card" data-id="${item.id}">
-      <div>
-        <div class="catalog-card-header">
-          <span class="catalog-code">${item.code}</span>
-          <span class="catalog-page">M/S ${item.page}</span>
-        </div>
-        <h4 class="catalog-name">${item.name}</h4>
-        <p class="catalog-desc">${item.description}</p>
-        ${item.badge ? `<span class="badge-tag" style="margin-bottom: 0.5rem; display: inline-block;">${item.badge}</span>` : ''}
-      </div>
+  container.innerHTML = filtered.map(prod => {
+    let priceLabel = 'HARGA SEUNIT';
+    let priceDisplay = `RM ${prod.defaultPrice.toFixed(2)}`;
 
-      <div>
-        <div class="catalog-price-row">
-          <div class="catalog-price">
-            RM ${item.defaultPrice.toFixed(2)}
-            <span>${item.priceTiers ? '/tier pcs' : '/unit'}</span>
+    if (prod.isTiered && prod.priceTiers && prod.priceTiers.length > 0) {
+      priceLabel = 'BERMULA DARI';
+      const minTier = Math.min(...prod.priceTiers.map(t => t.price));
+      priceDisplay = `RM ${minTier.toFixed(2)}`;
+    }
+
+    const badgeHtml = prod.badge 
+      ? `<span class="shop-tag">⭐ ${prod.badge}</span>` 
+      : (prod.size ? `<span class="shop-tag">📐 ${prod.size}</span>` : '');
+
+    return `
+      <div class="shop-card" data-product-id="${prod.id}">
+        <div class="shop-card-badge-row">
+          <span class="shop-code">${prod.code}</span>
+          <span class="shop-page-tag">M/Surat ${prod.page}</span>
+        </div>
+
+        <div class="shop-card-body">
+          <h3 class="shop-title">${prod.name}</h3>
+          <p class="shop-desc">${prod.description || ''}</p>
+          ${badgeHtml}
+        </div>
+
+        <div class="shop-footer">
+          <div class="shop-price-block">
+            <span class="shop-price-label">${priceLabel}</span>
+            <span class="shop-price">${priceDisplay}</span>
           </div>
-          <button type="button" class="btn btn-sm btn-primary add-catalog-btn" data-id="${item.id}">
-            + Tambah
+
+          <button type="button" class="btn btn-sm btn-primary btn-add-shop-cart" data-id="${prod.id}">
+            + Masuk Troli
           </button>
         </div>
       </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
-  container.querySelectorAll('.add-catalog-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
+  // Bind Click Handlers to Add to Cart
+  container.querySelectorAll('.btn-add-shop-cart').forEach(btn => {
+    btn.addEventListener('click', () => {
       const prodId = btn.getAttribute('data-id');
       const prod = CATALOG_PRODUCTS.find(p => p.id === prodId);
-      if (prod) openItemModal(prod);
+      if (prod) {
+        openProductOptionsModal(prod);
+      }
     });
   });
 }
 
-// Modal: Product Options & Add to Invoice
-let currentModalProduct = null;
+function setupCatalogSearch() {
+  const searchInput = document.getElementById('shopSearchInput');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderShopProducts();
+    });
+  }
 
-function openItemModal(product) {
-  currentModalProduct = product;
-  const modal = document.getElementById('productModal');
-  const title = document.getElementById('modalProductTitle');
-  const body = document.getElementById('modalProductBody');
+  // Go to Cart Buttons
+  document.getElementById('btnGoToCartTop')?.addEventListener('click', () => goToStep(3));
+  document.getElementById('btnGoToCartBottom')?.addEventListener('click', () => goToStep(3));
+}
 
-  title.textContent = `Pilih Spesifikasi: ${product.code} - ${product.name}`;
+// ========================================================
+// PRODUCT OPTIONS MODAL (VARIANTS / SIZES / QUANTITY)
+// ========================================================
+function openProductOptionsModal(prod) {
+  state.selectedProductForModal = prod;
+  const modal = document.getElementById('productOptionsModal');
+  const titleEl = document.getElementById('modalProdTitle');
+  const bodyEl = document.getElementById('modalProdBody');
+  if (!modal || !titleEl || !bodyEl) return;
 
-  let optionsHtml = `
-    <div class="form-group">
-      <label class="form-label">Kuantiti (Qty):</label>
-      <input type="number" id="modalQty" class="form-input" min="1" value="${product.priceTiers ? 100 : 10}">
-      ${product.priceTiers ? `
-        <div style="font-size: 0.75rem; color: #b45309; margin-top: 0.35rem; font-weight: 600;">
-          💡 Harga Borong Mengikut Kuantiti:
-          <ul style="margin-left: 1rem; margin-top: 0.2rem;">
-            ${product.priceTiers.map(t => `<li>${t.label}</li>`).join('')}
-          </ul>
-        </div>
-      ` : ''}
-    </div>
-  `;
+  titleEl.textContent = `${prod.code} - ${prod.name}`;
 
-  // Size Options
-  if (product.sizeOptions && product.sizeOptions.length > 0) {
+  let optionsHtml = '';
+
+  // 1. Acrylic Medal Tiered Explanation
+  if (prod.isTiered && prod.priceTiers) {
+    optionsHtml += `
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.75rem; margin-bottom: 1rem;">
+        <div style="font-weight: 800; font-size: 0.82rem; color: #1e3a8a; margin-bottom: 0.35rem;">📊 Pakej Harga Borong (Kuantiti Terkumpul):</div>
+        <ul style="font-size: 0.76rem; color: #475569; padding-left: 1.2rem; line-height: 1.5;">
+          ${prod.priceTiers.map(t => `<li>${t.label || `${t.min} - ${t.max} unit: RM ${t.price.toFixed(2)}`}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }
+
+  // 2. Variants (Sizes A/B/C, Colors, or Sets)
+  if (prod.variants && prod.variants.length > 0) {
     optionsHtml += `
       <div class="form-group">
-        <label class="form-label">Pilihan Saiz & Harga:</label>
-        <select id="modalSize" class="form-select">
-          ${product.sizeOptions.map((s, idx) => `
-            <option value="${s.price}" data-name="${s.name}" ${idx === 0 ? 'selected' : ''}>
-              ${s.name} - RM ${s.price.toFixed(2)}
+        <label class="form-label">Pilihan Saiz / Ketinggian / Varian:</label>
+        <select id="modalVariantSelect" class="form-select">
+          ${prod.variants.map((v, idx) => `
+            <option value="${idx}" data-price="${v.price || prod.defaultPrice}">
+              ${v.name} (RM ${(v.price || prod.defaultPrice).toFixed(2)})
             </option>
           `).join('')}
         </select>
@@ -307,991 +517,776 @@ function openItemModal(product) {
     `;
   }
 
-  // Variant / Base Options
-  if (product.basePricing) {
+  // 3. Lanyard / Ribbon selection
+  if (prod.lanyardOptions && prod.lanyardOptions.length > 0) {
     optionsHtml += `
       <div class="form-group">
-        <label class="form-label">Pilihan Tapak (Base Option):</label>
-        <select id="modalBase" class="form-select">
-          ${Object.entries(product.basePricing).map(([k, v], idx) => `
-            <option value="${v}" data-name="${k}" ${idx === 0 ? 'selected' : ''}>
-              ${k} (RM ${v.toFixed(2)})
-            </option>
-          `).join('')}
+        <label class="form-label">Pilihan Tali Lanyard / Reben:</label>
+        <select id="modalLanyardSelect" class="form-select">
+          ${prod.lanyardOptions.map(l => `<option value="${l}">${l}</option>`).join('')}
         </select>
       </div>
     `;
   }
 
-  // Ribbon Pricing
-  if (product.ribbonPricing) {
+  // 4. Themes (Sukan, Akademik, etc.)
+  if (prod.themes && prod.themes.length > 0) {
     optionsHtml += `
       <div class="form-group">
-        <label class="form-label">Pilihan Reben (Ribbon Type):</label>
-        <select id="modalRibbon" class="form-select">
-          ${Object.entries(product.ribbonPricing).map(([k, v], idx) => `
-            <option value="${v}" data-name="${k}" ${idx === 0 ? 'selected' : ''}>
-              ${k} - RM ${v.toFixed(2)}
-            </option>
-          `).join('')}
+        <label class="form-label">Tema / Acara (Pilihan):</label>
+        <select id="modalThemeSelect" class="form-select">
+          <option value="Standard / Bebas">Standard / Bebas</option>
+          ${prod.themes.map(t => `<option value="${t}">${t}</option>`).join('')}
         </select>
       </div>
     `;
   }
 
-  // Color / Tier Options
-  if (product.colorOptions && product.colorOptions.length > 0) {
-    optionsHtml += `
-      <div class="form-group">
-        <label class="form-label">Warna / Kategori Pemenang:</label>
-        <select id="modalColor" class="form-select">
-          ${product.colorOptions.map(c => `<option value="${c}">${c}</option>`).join('')}
-        </select>
-      </div>
-    `;
-  }
-
-  // Lanyard Options
-  if (product.lanyardOptions) {
-    optionsHtml += `
-      <div class="form-group">
-        <label class="form-label">Pilihan Corak Lanyard:</label>
-        <select id="modalLanyard" class="form-select">
-          ${product.lanyardOptions.map(l => `<option value="${l}">${l}</option>`).join('')}
-        </select>
-      </div>
-    `;
-  }
-
-  // Custom Event / Title Note
+  // 5. Quantity and Live Calculated Unit Price
+  const defaultQty = (prod.isTiered && prod.priceTiers) ? 100 : 1;
   optionsHtml += `
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Kuantiti (Unit):</label>
+        <input type="number" id="modalQtyInput" class="form-input" min="1" value="${defaultQty}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Harga Seunit (Anggaran):</label>
+        <div id="modalCalculatedPriceDisplay" style="height: 40px; display: flex; align-items: center; font-size: 1.15rem; font-weight: 900; color: #b45309;">
+          RM ${calculateUnitPrice(prod, defaultQty).toFixed(2)}
+        </div>
+      </div>
+    </div>
+
     <div class="form-group">
-      <label class="form-label">Catatan Tambahan / Teks Cetakan (Opsional):</label>
-      <input type="text" id="modalNote" class="form-input" placeholder="Cth: Johan Bola Sepak B12 / Logo Sekolah dimasukkan">
+      <label class="form-label">Catatan Tambahan (Cth: Cetak Nama Acara / Emas Perak Gangsa):</label>
+      <input type="text" id="modalCustomNote" class="form-input" placeholder="Cth: Emas 10, Perak 10, Gangsa 10">
     </div>
   `;
 
-  body.innerHTML = optionsHtml;
-  modal.classList.add('active');
+  bodyEl.innerHTML = optionsHtml;
+  modal.classList.add('show', 'active');
+
+  // Reactivity in modal: changing qty or variant updates live price
+  const qtyInput = document.getElementById('modalQtyInput');
+  const variantSelect = document.getElementById('modalVariantSelect');
+  const livePriceDisplay = document.getElementById('modalCalculatedPriceDisplay');
+
+  function updateLivePrice() {
+    const qty = parseInt(qtyInput?.value || '1', 10);
+    let basePrice = prod.defaultPrice;
+    if (variantSelect) {
+      const selectedOpt = variantSelect.options[variantSelect.selectedIndex];
+      if (selectedOpt && selectedOpt.dataset.price) {
+        basePrice = parseFloat(selectedOpt.dataset.price);
+      }
+    }
+    const unitPrice = calculateUnitPrice(prod, qty, basePrice);
+    if (livePriceDisplay) {
+      livePriceDisplay.textContent = `RM ${unitPrice.toFixed(2)}`;
+    }
+  }
+
+  qtyInput?.addEventListener('input', updateLivePrice);
+  variantSelect?.addEventListener('change', updateLivePrice);
 }
 
-function closeModal() {
-  document.getElementById('productModal').classList.remove('active');
-  document.getElementById('customItemModal').classList.remove('active');
-  document.getElementById('settingsModal').classList.remove('active');
-  document.getElementById('invoicesListModal').classList.remove('active');
-}
+function calculateUnitPrice(prod, qty, basePrice = null) {
+  if (basePrice === null) basePrice = prod.defaultPrice;
 
-// Add Item from Modal to State
-function confirmAddItem() {
-  if (!currentModalProduct) return;
-  const p = currentModalProduct;
-
-  const qty = parseInt(document.getElementById('modalQty')?.value || '1', 10);
-  let unitPrice = p.defaultPrice;
-  let specDetails = [];
-
-  // Check size select
-  const sizeSelect = document.getElementById('modalSize');
-  if (sizeSelect) {
-    unitPrice = parseFloat(sizeSelect.value);
-    specDetails.push(sizeSelect.options[sizeSelect.selectedIndex].getAttribute('data-name'));
-  }
-
-  // Check base select
-  const baseSelect = document.getElementById('modalBase');
-  if (baseSelect) {
-    unitPrice = parseFloat(baseSelect.value);
-    specDetails.push(baseSelect.options[baseSelect.selectedIndex].getAttribute('data-name'));
-  }
-
-  // Check ribbon select
-  const ribbonSelect = document.getElementById('modalRibbon');
-  if (ribbonSelect) {
-    unitPrice = parseFloat(ribbonSelect.value);
-    specDetails.push(ribbonSelect.options[ribbonSelect.selectedIndex].getAttribute('data-name'));
-  }
-
-  // Check color
-  const colorSelect = document.getElementById('modalColor');
-  if (colorSelect) {
-    specDetails.push(colorSelect.value);
-  }
-
-  // Check lanyard
-  const lanyardSelect = document.getElementById('modalLanyard');
-  if (lanyardSelect) {
-    specDetails.push(lanyardSelect.value);
-  }
-
-  // Note
-  const note = document.getElementById('modalNote')?.value?.trim();
-  if (note) {
-    specDetails.push(`[${note}]`);
-  }
-
-  // Price tier resolution if product has tiers
-  if (p.priceTiers && p.priceTiers.length > 0) {
-    for (const tier of p.priceTiers) {
+  if (prod.isTiered && prod.priceTiers && prod.priceTiers.length > 0) {
+    for (const tier of prod.priceTiers) {
       if (qty >= tier.min && qty <= tier.max) {
-        unitPrice = tier.price;
-        break;
+        return tier.price;
       }
     }
+    // If greater than max tier, use the highest tier's price
+    const lastTier = prod.priceTiers[prod.priceTiers.length - 1];
+    if (qty >= lastTier.min) return lastTier.price;
   }
 
-  state.items.push({
-    id: 'item-' + Date.now(),
-    catalogId: p.id,
-    code: p.code,
-    name: p.name,
-    spec: specDetails.join(' | ') || (p.size ? `Saiz: ${p.size}` : 'Standard'),
-    qty,
-    unitPrice,
-    isTiered: !!p.priceTiers,
-    priceTiers: p.priceTiers || null
-  });
-
-  closeModal();
-  recalculateAndRender();
+  return basePrice;
 }
 
-// Recalculate Totals & Update Live Document
-function recalculateAndRender() {
-  // 1. Recalculate tiered prices based on quantity
-  let totalItemsQty = 0;
-  let itemsSubtotal = 0;
+function setupModalListeners() {
+  // Close modals
+  document.querySelectorAll('.modal-close-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show', 'active'));
+    });
+  });
 
-  state.items.forEach(item => {
-    if (item.isTiered && item.priceTiers) {
-      for (const tier of item.priceTiers) {
-        if (item.qty >= tier.min && item.qty <= tier.max) {
-          item.unitPrice = tier.price;
-          break;
-        }
+  // Confirm Add to Cart from Product Modal
+  document.getElementById('btnConfirmAddToCart')?.addEventListener('click', () => {
+    const prod = state.selectedProductForModal;
+    if (!prod) return;
+
+    const qtyInput = document.getElementById('modalQtyInput');
+    const qty = Math.max(1, parseInt(qtyInput?.value || '1', 10));
+
+    let specParts = [];
+
+    // Variant
+    const variantSelect = document.getElementById('modalVariantSelect');
+    let basePrice = prod.defaultPrice;
+    if (variantSelect) {
+      const selectedOpt = variantSelect.options[variantSelect.selectedIndex];
+      specParts.push(selectedOpt.text.replace(/\(RM.*?\)/, '').trim());
+      if (selectedOpt.dataset.price) {
+        basePrice = parseFloat(selectedOpt.dataset.price);
       }
     }
-    item.amount = item.qty * item.unitPrice;
-    itemsSubtotal += item.amount;
-    totalItemsQty += item.qty;
-  });
 
-  // 2. Transport
-  const transportCost = parseFloat(state.transport.amount || 0);
-
-  // 3. Services calculation
-  let servicesTotal = 0;
-  state.services.forEach(srv => {
-    if (srv.perUnit) {
-      srv.amount = (srv.rate || 0) * totalItemsQty;
+    // Lanyard
+    const lanyardSelect = document.getElementById('modalLanyardSelect');
+    if (lanyardSelect) {
+      specParts.push(lanyardSelect.value);
     }
-    servicesTotal += parseFloat(srv.amount || 0);
-  });
 
-  // 4. Rush fee
-  const rushFee = parseFloat(state.rushFee || 0);
+    // Theme
+    const themeSelect = document.getElementById('modalThemeSelect');
+    if (themeSelect && themeSelect.value !== 'Standard / Bebas') {
+      specParts.push(`Tema: ${themeSelect.value}`);
+    }
 
-  // 5. Discount
-  let discountAmount = 0;
-  if (state.discountType === 'percent') {
-    discountAmount = (itemsSubtotal * (parseFloat(state.discountValue) || 0)) / 100;
-  } else {
-    discountAmount = parseFloat(state.discountValue) || 0;
-  }
-  if (discountAmount > itemsSubtotal) discountAmount = itemsSubtotal;
+    // Custom Note
+    const noteInput = document.getElementById('modalCustomNote');
+    if (noteInput && noteInput.value.trim()) {
+      specParts.push(noteInput.value.trim());
+    }
 
-  // 6. Tax / SST
-  const taxableBase = Math.max(0, itemsSubtotal - discountAmount + transportCost + servicesTotal + rushFee);
-  const taxAmount = (taxableBase * (parseFloat(state.taxRate) || 0)) / 100;
+    const unitPrice = calculateUnitPrice(prod, qty, basePrice);
+    const spec = specParts.join(' • ') || (prod.size ? `Saiz: ${prod.size}` : 'Standard');
 
-  // 7. Grand Total
-  const grandTotal = taxableBase + taxAmount;
-
-  state.calculated = {
-    totalItemsQty,
-    itemsSubtotal,
-    transportCost,
-    servicesTotal,
-    rushFee,
-    discountAmount,
-    taxAmount,
-    grandTotal,
-    words: numberToMalayWords(grandTotal)
-  };
-
-  renderDocumentPreview();
-  renderItemsBuilderList();
-}
-
-// Render the Live Right-Pane Invoice Sheet
-function renderDocumentPreview() {
-  const c = state.calculated;
-
-  // Document Titles based on DocType
-  let titleMain = 'SEBUT HARGA RASMI';
-  let titleSub = 'OFFICIAL QUOTATION';
-  let numberLabel = 'No. Sebut Harga:';
-
-  if (state.docType === 'invoice') {
-    titleMain = 'INVOIS RASMI';
-    titleSub = 'TAX INVOICE';
-    numberLabel = 'No. Invois:';
-  } else if (state.docType === 'do') {
-    titleMain = 'NOTA PENGHANTARAN';
-    titleSub = 'DELIVERY ORDER';
-    numberLabel = 'No. D.O:';
-  } else if (state.docType === 'receipt') {
-    titleMain = 'RESIT RASMI';
-    titleSub = 'OFFICIAL RECEIPT';
-    numberLabel = 'No. Resit:';
-  }
-
-  // Update sheet DOM
-  document.getElementById('docTitleMain').textContent = titleMain;
-  document.getElementById('docTitleSub').textContent = titleSub;
-  document.getElementById('sheetInvoiceNoLabel').textContent = numberLabel;
-  document.getElementById('sheetInvoiceNo').textContent = state.invoiceNumber;
-  document.getElementById('sheetDate').textContent = state.date;
-  document.getElementById('sheetValidity').textContent = state.validity;
-  document.getElementById('sheetRefNo').textContent = state.refNo || '-';
-
-  // Company details
-  document.getElementById('sheetCompanyName').textContent = state.company.name;
-  document.getElementById('sheetCompanyReg').textContent = state.company.reg;
-  document.getElementById('sheetCompanyAddress').textContent = state.company.address;
-  document.getElementById('sheetCompanyContact').textContent = `Tel: ${state.company.phone} | E-mel: ${state.company.email}`;
-
-  // Customer details
-  document.getElementById('sheetCustomerOrg').textContent = state.customer.org || 'Pelanggan Umum';
-  document.getElementById('sheetCustomerPic').textContent = state.customer.pic ? `U/P: ${state.customer.pic}` : '';
-  document.getElementById('sheetCustomerContact').textContent = `Tel: ${state.customer.phone || '-'} | E-mel: ${state.customer.email || '-'}`;
-  document.getElementById('sheetCustomerAddress').textContent = state.customer.address || '-';
-
-  // Status badge
-  const statusBadge = document.getElementById('sheetStatusBadge');
-  statusBadge.className = `status-badge ${state.status}`;
-  statusBadge.textContent = state.status.toUpperCase();
-
-  // Items table
-  const tbody = document.getElementById('sheetItemsTbody');
-  if (state.items.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="5" style="text-align: center; padding: 2rem; color: #94a3b8;">
-          Tiada item dipilih. Sila pilih produk dari katalog di sebelah kiri untuk menambah ke sebut harga.
-        </td>
-      </tr>
-    `;
-  } else {
-    tbody.innerHTML = state.items.map((item, idx) => `
-      <tr>
-        <td class="text-center" style="font-weight: 700; color: #64748b;">${idx + 1}</td>
-        <td>
-          <div class="item-title">${item.name}</div>
-          <div class="item-spec"><span class="item-code-cell">[${item.code}]</span> ${item.spec}</div>
-        </td>
-        <td class="text-center" style="font-weight: 700;">${item.qty}</td>
-        <td class="text-right item-price-cell">RM ${item.unitPrice.toFixed(2)}</td>
-        <td class="text-right item-total-cell">RM ${item.amount.toFixed(2)}</td>
-      </tr>
-    `).join('');
-  }
-
-  // Summary Totals
-  document.getElementById('sheetSubtotal').textContent = `RM ${c.itemsSubtotal.toFixed(2)}`;
-  
-  // Transport Row
-  const transportRow = document.getElementById('sheetTransportRow');
-  if (c.transportCost > 0) {
-    transportRow.style.display = 'table-row';
-    document.getElementById('sheetTransportLabel').textContent = `Caj Penghantaran (${state.transport.name}):`;
-    document.getElementById('sheetTransportVal').textContent = `RM ${c.transportCost.toFixed(2)}`;
-  } else {
-    transportRow.style.display = 'none';
-  }
-
-  // Services Row
-  const servicesRow = document.getElementById('sheetServicesRow');
-  if (c.servicesTotal > 0) {
-    servicesRow.style.display = 'table-row';
-    const srvNames = state.services.map(s => s.name).join(', ');
-    document.getElementById('sheetServicesLabel').textContent = `Servis & Cetakan (${srvNames}):`;
-    document.getElementById('sheetServicesVal').textContent = `RM ${c.servicesTotal.toFixed(2)}`;
-  } else {
-    servicesRow.style.display = 'none';
-  }
-
-  // Rush Fee Row
-  const rushRow = document.getElementById('sheetRushRow');
-  if (c.rushFee > 0) {
-    rushRow.style.display = 'table-row';
-    document.getElementById('sheetRushVal').textContent = `RM ${c.rushFee.toFixed(2)}`;
-  } else {
-    rushRow.style.display = 'none';
-  }
-
-  // Discount Row
-  const discountRow = document.getElementById('sheetDiscountRow');
-  if (c.discountAmount > 0) {
-    discountRow.style.display = 'table-row';
-    document.getElementById('sheetDiscountVal').textContent = `- RM ${c.discountAmount.toFixed(2)}`;
-  } else {
-    discountRow.style.display = 'none';
-  }
-
-  // SST Row
-  const taxRow = document.getElementById('sheetTaxRow');
-  if (state.taxRate > 0) {
-    taxRow.style.display = 'table-row';
-    document.getElementById('sheetTaxLabel').textContent = `Cukai Jualan/SST (${state.taxRate}%):`;
-    document.getElementById('sheetTaxVal').textContent = `RM ${c.taxAmount.toFixed(2)}`;
-  } else {
-    taxRow.style.display = 'none';
-  }
-
-  // Grand Total
-  document.getElementById('sheetGrandTotal').textContent = `RM ${c.grandTotal.toFixed(2)}`;
-
-  // Words & Banking
-  document.getElementById('sheetWordsText').textContent = c.words;
-  document.getElementById('sheetBankName').textContent = state.bank.bankName;
-  document.getElementById('sheetBankAccNo').textContent = state.bank.accountNumber;
-  document.getElementById('sheetBankHolder').textContent = state.bank.accountHolder;
-
-  // DuitNow QR
-  const qrImg = document.getElementById('sheetDuitNowQr');
-  if (qrImg) {
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=Maybank-512345678901-RM${c.grandTotal.toFixed(2)}`;
-  }
-}
-
-// Render Builder Left Items List
-function renderItemsBuilderList() {
-  const container = document.getElementById('builderItemsList');
-  if (!container) return;
-
-  if (state.items.length === 0) {
-    container.innerHTML = `<div style="font-size: 0.78rem; color: #94a3b8; text-align: center; padding: 0.75rem;">Belum ada item ditambah.</div>`;
-    return;
-  }
-
-  container.innerHTML = state.items.map((item, idx) => `
-    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.6rem; margin-bottom: 0.5rem; font-size: 0.78rem;">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-        <div>
-          <strong style="color: #0f172a;">${item.name}</strong>
-          <div style="color: #64748b; font-size: 0.72rem;">[${item.code}] ${item.spec}</div>
-        </div>
-        <button type="button" class="btn btn-sm btn-danger-outline remove-item-btn" data-id="${item.id}" style="padding: 0.15rem 0.4rem; font-size: 0.7rem;">
-          ✕ Buang
-        </button>
-      </div>
-
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px dashed #cbd5e1;">
-        <div style="display: flex; align-items: center; gap: 0.4rem;">
-          <span style="color: #64748b;">Qty:</span>
-          <input type="number" min="1" class="form-input item-qty-change" data-id="${item.id}" value="${item.qty}" style="width: 70px; padding: 0.2rem 0.4rem; font-weight: 700;">
-          <span style="color: #64748b;">@ RM ${item.unitPrice.toFixed(2)}</span>
-        </div>
-        <div style="font-weight: 800; color: #1e3a8a; font-family: var(--font-mono);">
-          RM ${item.amount.toFixed(2)}
-        </div>
-      </div>
-    </div>
-  `).join('');
-
-  container.querySelectorAll('.remove-item-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-id');
-      state.items = state.items.filter(i => i.id !== id);
-      recalculateAndRender();
+    // Add to cart
+    state.cart.push({
+      id: 'cart-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      catalogId: prod.id,
+      code: prod.code,
+      name: prod.name,
+      spec: spec,
+      qty: qty,
+      unitPrice: unitPrice,
+      basePrice: basePrice,
+      isTiered: !!prod.isTiered,
+      priceTiers: prod.priceTiers || null
     });
+
+    saveStateToStorage();
+    updateCartBadges();
+
+    // Close modal
+    document.getElementById('productOptionsModal')?.classList.remove('show', 'active');
+    showToast(`🛒 Ditambah ke troli: ${prod.code} (${qty} unit)`);
   });
 
-  container.querySelectorAll('.item-qty-change').forEach(input => {
-    input.addEventListener('change', () => {
-      const id = input.getAttribute('data-id');
-      const val = parseInt(input.value || '1', 10);
-      const target = state.items.find(i => i.id === id);
-      if (target) {
-        target.qty = Math.max(1, val);
-        recalculateAndRender();
-      }
-    });
-  });
-}
-
-// Populate Builder Inputs with Current State
-function renderBuilderForm() {
-  document.getElementById('inputInvoiceNo').value = state.invoiceNumber;
-  document.getElementById('inputDate').value = state.date;
-  document.getElementById('inputValidity').value = state.validity;
-  document.getElementById('inputRefNo').value = state.refNo;
-  document.getElementById('inputCustomerOrg').value = state.customer.org;
-  document.getElementById('inputCustomerPic').value = state.customer.pic;
-  document.getElementById('inputCustomerPhone').value = state.customer.phone;
-  document.getElementById('inputCustomerEmail').value = state.customer.email;
-  document.getElementById('inputCustomerAddress').value = state.customer.address;
-  
-  // Transport preset
-  const transportSelect = document.getElementById('selectTransport');
-  transportSelect.innerHTML = TRANSPORT_PRESETS.map(t => `
-    <option value="${t.id}" data-rate="${t.rate}" ${t.id === state.transport.presetId ? 'selected' : ''}>
-      ${t.name} (RM ${t.rate.toFixed(2)})
-    </option>
-  `).join('');
-  document.getElementById('inputTransportAmount').value = state.transport.amount;
-
-  // Services select
-  const servicesSelect = document.getElementById('selectService');
-  servicesSelect.innerHTML = SERVICE_PRESETS.map(s => `
-    <option value="${s.id}" data-rate="${s.rate}" data-unit="${s.perUnit ? '1' : '0'}">
-      ${s.name}
-    </option>
-  `).join('');
-
-  // Discount & Tax
-  document.getElementById('selectDiscountType').value = state.discountType;
-  document.getElementById('inputDiscountVal').value = state.discountValue;
-  document.getElementById('selectTax').value = state.taxRate;
-}
-
-// Event Listeners Setup
-function setupEventListeners() {
-  // Tab switching inside builder sidebar
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-pane').forEach(p => p.style.display = 'none');
-      btn.classList.add('active');
-      const target = btn.getAttribute('data-tab');
-      document.getElementById(target).style.display = 'block';
-    });
+  // Custom Item Modal Confirm
+  document.getElementById('btnOpenCustomModal')?.addEventListener('click', () => {
+    document.getElementById('customItemModal')?.classList.add('show', 'active');
   });
 
-  // Document Mode Toggle (Quotation vs Invoice vs DO vs Receipt)
-  document.querySelectorAll('.doc-mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.doc-mode-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.docType = btn.getAttribute('data-mode');
-      
-      // Auto-update invoice prefix if standard
-      if (state.docType === 'quotation' && state.invoiceNumber.startsWith('INV-')) {
-        state.invoiceNumber = state.invoiceNumber.replace('INV-', 'QUO-');
-      } else if (state.docType === 'invoice' && state.invoiceNumber.startsWith('QUO-')) {
-        state.invoiceNumber = state.invoiceNumber.replace('QUO-', 'INV-');
-      }
-      document.getElementById('inputInvoiceNo').value = state.invoiceNumber;
-      recalculateAndRender();
-    });
-  });
+  document.getElementById('btnConfirmCustomItem')?.addEventListener('click', () => {
+    const nameInput = document.getElementById('modalCustomName');
+    const specInput = document.getElementById('modalCustomSpec');
+    const qtyInput = document.getElementById('modalCustomQty');
+    const priceInput = document.getElementById('modalCustomPrice');
 
-  // Search input
-  const searchInput = document.getElementById('catalogSearchInput');
-  searchInput.addEventListener('input', (e) => {
-    state.searchQuery = e.target.value;
-    renderCatalog();
-  });
+    const name = (nameInput?.value || '').trim() || 'Caj Tambahan / Item Khas';
+    const spec = (specInput?.value || '').trim() || 'Servis Khas Pesanan';
+    const qty = Math.max(1, parseInt(qtyInput?.value || '1', 10));
+    const price = Math.max(0, parseFloat(priceInput?.value || '0'));
 
-  // Form input changes (Customer info)
-  document.getElementById('inputInvoiceNo').addEventListener('input', e => {
-    state.invoiceNumber = e.target.value;
-    renderDocumentPreview();
-  });
-  document.getElementById('inputDate').addEventListener('change', e => {
-    state.date = e.target.value;
-    renderDocumentPreview();
-  });
-  document.getElementById('inputValidity').addEventListener('input', e => {
-    state.validity = e.target.value;
-    renderDocumentPreview();
-  });
-  document.getElementById('inputRefNo').addEventListener('input', e => {
-    state.refNo = e.target.value;
-    renderDocumentPreview();
-  });
-  document.getElementById('inputCustomerOrg').addEventListener('input', e => {
-    state.customer.org = e.target.value;
-    renderDocumentPreview();
-  });
-  document.getElementById('inputCustomerPic').addEventListener('input', e => {
-    state.customer.pic = e.target.value;
-    renderDocumentPreview();
-  });
-  document.getElementById('inputCustomerPhone').addEventListener('input', e => {
-    state.customer.phone = e.target.value;
-    renderDocumentPreview();
-  });
-  document.getElementById('inputCustomerEmail').addEventListener('input', e => {
-    state.customer.email = e.target.value;
-    renderDocumentPreview();
-  });
-  document.getElementById('inputCustomerAddress').addEventListener('input', e => {
-    state.customer.address = e.target.value;
-    renderDocumentPreview();
-  });
-
-  // Transport change
-  document.getElementById('selectTransport').addEventListener('change', e => {
-    const sel = e.target;
-    const opt = sel.options[sel.selectedIndex];
-    const rate = parseFloat(opt.getAttribute('data-rate') || '0');
-    state.transport.presetId = sel.value;
-    state.transport.name = opt.text.split('(')[0].trim();
-    state.transport.amount = rate;
-    document.getElementById('inputTransportAmount').value = rate;
-    recalculateAndRender();
-  });
-
-  document.getElementById('inputTransportAmount').addEventListener('input', e => {
-    state.transport.amount = parseFloat(e.target.value || '0');
-    recalculateAndRender();
-  });
-
-  // Add Service Button
-  document.getElementById('btnAddService').addEventListener('click', () => {
-    const sel = document.getElementById('selectService');
-    const opt = sel.options[sel.selectedIndex];
-    const presetId = sel.value;
-    const preset = SERVICE_PRESETS.find(s => s.id === presetId);
-    if (!preset) return;
-
-    state.services.push({
-      id: 'srv-' + Date.now(),
-      presetId: preset.id,
-      name: preset.name,
-      rate: preset.rate,
-      perUnit: preset.perUnit,
-      amount: preset.rate
-    });
-    recalculateAndRender();
-  });
-
-  // Rush fee
-  document.getElementById('selectRushFee').addEventListener('change', e => {
-    state.rushFee = parseFloat(e.target.value || '0');
-    recalculateAndRender();
-  });
-
-  // Discount
-  document.getElementById('selectDiscountType').addEventListener('change', e => {
-    state.discountType = e.target.value;
-    recalculateAndRender();
-  });
-  document.getElementById('inputDiscountVal').addEventListener('input', e => {
-    state.discountValue = parseFloat(e.target.value || '0');
-    recalculateAndRender();
-  });
-
-  // Tax
-  document.getElementById('selectTax').addEventListener('change', e => {
-    state.taxRate = parseFloat(e.target.value || '0');
-    recalculateAndRender();
-  });
-
-  // Modal triggers
-  document.getElementById('btnConfirmAdd').addEventListener('click', confirmAddItem);
-  document.getElementById('btnCancelModal').addEventListener('click', closeModal);
-  document.getElementById('modalCloseCross').addEventListener('click', closeModal);
-
-  // Custom Item Modal
-  document.getElementById('btnOpenCustomItem').addEventListener('click', () => {
-    document.getElementById('customItemModal').classList.add('active');
-  });
-  document.getElementById('btnCancelCustom').addEventListener('click', closeModal);
-  document.getElementById('btnConfirmCustom').addEventListener('click', () => {
-    const name = document.getElementById('customItemName').value.trim() || 'Item Khas';
-    const spec = document.getElementById('customItemSpec').value.trim() || 'Pesanan Tersuai';
-    const qty = parseInt(document.getElementById('customItemQty').value || '1', 10);
-    const unitPrice = parseFloat(document.getElementById('customItemPrice').value || '0');
-
-    state.items.push({
-      id: 'custom-' + Date.now(),
-      catalogId: 'custom',
+    state.cart.push({
+      id: 'cart-custom-' + Date.now(),
+      catalogId: 'custom-item',
       code: 'CUSTOM',
-      name,
-      spec,
-      qty,
-      unitPrice,
+      name: name,
+      spec: spec,
+      qty: qty,
+      unitPrice: price,
+      basePrice: price,
       isTiered: false
     });
 
-    closeModal();
-    recalculateAndRender();
-  });
+    saveStateToStorage();
+    document.getElementById('customItemModal')?.classList.remove('show', 'active');
+    showToast(`✅ Item tersuai ditambah: ${name}`);
 
-  // Template loaders
-  document.getElementById('btnTplSukan').addEventListener('click', () => loadTemplate('sukan'));
-  document.getElementById('btnTplGraduasi').addEventListener('click', () => loadTemplate('graduasi'));
-  document.getElementById('btnTplVip').addEventListener('click', () => loadTemplate('vip'));
-
-  // Top Action Buttons
-  document.getElementById('btnPrintPdf').addEventListener('click', () => {
-    window.print();
-  });
-
-  document.getElementById('btnShareWhatsApp').addEventListener('click', shareWhatsApp);
-  document.getElementById('btnSaveServer').addEventListener('click', saveInvoiceToServer);
-  document.getElementById('btnOpenHistory').addEventListener('click', openHistoryModal);
-
-  // Settings Modal
-  document.getElementById('btnOpenSettings').addEventListener('click', () => {
-    document.getElementById('settingsModal').classList.add('active');
-    document.getElementById('cfgCompanyName').value = state.company.name;
-    document.getElementById('cfgCompanyReg').value = state.company.reg;
-    document.getElementById('cfgCompanyAddress').value = state.company.address;
-    document.getElementById('cfgCompanyPhone').value = state.company.phone;
-    document.getElementById('cfgCompanyEmail').value = state.company.email;
-    document.getElementById('cfgBankName').value = state.bank.bankName;
-    document.getElementById('cfgBankAccNo').value = state.bank.accountNumber;
-    document.getElementById('cfgBankHolder').value = state.bank.accountHolder;
-  });
-
-  document.getElementById('btnSaveSettings').addEventListener('click', () => {
-    state.company.name = document.getElementById('cfgCompanyName').value;
-    state.company.reg = document.getElementById('cfgCompanyReg').value;
-    state.company.address = document.getElementById('cfgCompanyAddress').value;
-    state.company.phone = document.getElementById('cfgCompanyPhone').value;
-    state.company.email = document.getElementById('cfgCompanyEmail').value;
-    state.bank.bankName = document.getElementById('cfgBankName').value;
-    state.bank.accountNumber = document.getElementById('cfgBankAccNo').value;
-    state.bank.accountHolder = document.getElementById('cfgBankHolder').value;
-    closeModal();
-    renderDocumentPreview();
+    if (state.currentStep === 3) {
+      renderCartView();
+    }
+    updateCartBadges();
   });
 }
 
-// 1-Click Preset Template Loaders
-function loadTemplate(type) {
-  if (type === 'sukan') {
-    state.customer = {
-      org: 'SK Seksyen 19 Shah Alam',
-      pic: 'Cikgu Roslan bin Md Isa (Setiausaha Sukan)',
-      phone: '019-283 7192',
-      email: 'skseksyen19@moe.gov.my',
-      address: 'Jalan Gelora 19/46, Seksyen 19, 40300 Shah Alam, Selangor'
-    };
-    state.refNo = 'KPM.600-4/2/1 (42)';
-    state.items = [
-      {
-        id: 'item-sukan-1',
-        catalogId: 'acr-001',
-        code: 'ACR-MEDAL',
-        name: 'Colourful Acrylic Medal (Custom Die-Cut 70x70mm)',
-        spec: 'Acara Balapan & Padang: Emas, Perak & Gangsa (Lanyard Songket Emas)',
-        qty: 150,
-        unitPrice: 7.50,
-        isTiered: true,
-        priceTiers: [
-          { min: 100, max: 299, price: 7.50 },
-          { min: 300, max: 499, price: 6.50 },
-          { min: 500, max: 99999, price: 5.50 }
-        ]
-      },
-      {
-        id: 'item-sukan-2',
-        catalogId: 'alt-008',
-        code: 'ALT-008',
-        name: 'Piala Obor Kejohanan (Torch Cup Set A/B/C)',
-        spec: 'Johan, Naib Johan & Tempat Ketiga Keseluruhan Rumah Sukan',
-        qty: 4,
-        unitPrice: 22.00,
-        isTiered: false
-      },
-      {
-        id: 'item-sukan-3',
-        catalogId: 'pmt-6027',
-        code: 'PMT-6027',
-        name: 'Piala Cawan Diraja Grand Champion (H: 565mm)',
-        spec: 'Piala Pusingan Olahragawan & Olahragawati Harapan 2026',
-        qty: 2,
-        unitPrice: 220.00,
-        isTiered: false
-      }
-    ];
-    state.transport = {
-      presetId: 'lorry-direct',
-      name: 'Penghantaran Van / Lori Terus Ke Sekolah',
-      amount: 85.00
-    };
-  } else if (type === 'graduasi') {
-    state.customer = {
-      org: 'Prasekolah Permata Hati SK Cyberjaya',
-      pic: 'Puan Siti Noraisyah (Penyelaras Prasekolah)',
-      phone: '012-987 6543',
-      email: 'pra.skcyberjaya@moe.gov.my',
-      address: 'Persiaran Bestari, Cyber 11, 63000 Cyberjaya, Selangor'
-    };
-    state.refNo = 'SKCJ/PRA/KONVO-2026';
-    state.items = [
-      {
-        id: 'item-grad-1',
-        catalogId: 'sm-ac021',
-        code: 'SM-AC021',
-        name: 'Acrylic Stand "Tahniah!" Graduasi Buku & Bintang',
-        spec: 'Saiz B (H: 215 mm) | Nama Setiap Murid & Logo Prasekolah',
-        qty: 75,
-        unitPrice: 8.50,
-        isTiered: false
-      },
-      {
-        id: 'item-grad-2',
-        catalogId: 'ws-7080',
-        code: 'WS-7080',
-        name: 'Flipping Songket Box Plaque (Buka Lipat Songket)',
-        spec: '5" x 7" Inci | Anugerah Tokoh Kanak-Kanak Cemerlang',
-        qty: 5,
-        unitPrice: 19.60,
-        isTiered: false
-      }
-    ];
-    state.transport = {
-      presetId: 'courier-standard',
-      name: 'Kurier Standard Semenanjung (PosLaju / J&T)',
-      amount: 20.00
-    };
-  } else if (type === 'vip') {
-    state.customer = {
-      org: 'SMK Taman Melawati',
-      pic: 'Pengetua & Urusetia Majlis Sanjungan Budi',
-      phone: '013-333 4455',
-      email: 'smktm@moe.gov.my',
-      address: 'Jalan Melawati 5, Taman Melawati, 53100 Kuala Lumpur'
-    };
-    state.refNo = 'SMKTM/VIP/PERSARAAN/26';
-    state.items = [
-      {
-        id: 'item-vip-1',
-        catalogId: 'ws-8001',
-        code: 'WS-8001',
-        name: 'Wood Plaque Tradisi Songket (Red / Blue)',
-        spec: 'Saiz A (195x145mm) Songket Emas Merah | Plat Emas Bersadur',
-        qty: 1,
-        unitPrice: 16.80,
-        isTiered: false
-      },
-      {
-        id: 'item-vip-2',
-        catalogId: 'ws-7003-7004',
-        code: 'WS-7003',
-        name: 'Songket Velvet Box (Maroon / Red / Blue)',
-        spec: 'Kotak Baldu Songket Saiz A (7" x 9") Warna Maroon Diraja',
-        qty: 1,
-        unitPrice: 44.00,
-        isTiered: false
-      },
-      {
-        id: 'item-vip-3',
-        catalogId: 'cs-014',
-        code: 'CS-014',
-        name: 'Plak Kristal Faceted Ice Flame (Crystal Flame)',
-        spec: 'Ukiran Laser Komputer "Jasamu Dikenang, Budimu Tak Dilupa"',
-        qty: 1,
-        unitPrice: 68.00,
-        isTiered: false
-      }
-    ];
-    state.transport = {
-      presetId: 'courier-express',
-      name: 'Lalamove / GrabExpress Lembah Klang',
-      amount: 40.00
-    };
+// ========================================================
+// STEP 3: CART REVIEW, TRANSPORT & ADD-ONS
+// ========================================================
+function renderCartView() {
+  const container = document.getElementById('cartItemsListContainer');
+  const countText = document.getElementById('cartItemsCountText');
+  if (!container) return;
+
+  if (countText) {
+    const totalCount = state.cart.reduce((s, i) => s + (parseInt(i.qty, 10) || 0), 0);
+    countText.textContent = `${totalCount} unit (${state.cart.length} jenis item)`;
   }
 
-  renderBuilderForm();
-  recalculateAndRender();
+  if (state.cart.length === 0) {
+    container.innerHTML = `
+      <div style="text-align: center; padding: 2.5rem 1rem; color: #64748b;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🛒</div>
+        <div style="font-weight: 700; font-size: 1rem; color: #334155;">Troli anda masih kosong</div>
+        <p style="font-size: 0.82rem; margin-top: 0.25rem;">Sila kembali ke katalog untuk memilih piala, medal atau plak.</p>
+        <button type="button" class="btn btn-primary" style="margin-top: 1rem;" id="btnCartGoShopping">
+          ⬅️ Pilih Produk Dari Katalog
+        </button>
+      </div>
+    `;
+
+    document.getElementById('btnCartGoShopping')?.addEventListener('click', () => goToStep(2));
+    recalculateTotals();
+    return;
+  }
+
+  container.innerHTML = state.cart.map((item, index) => {
+    const itemTotal = (parseFloat(item.unitPrice) || 0) * (parseInt(item.qty, 10) || 0);
+
+    return `
+      <div class="cart-item-row" data-index="${index}">
+        <div class="cart-item-info">
+          <div style="display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.2rem;">
+            <span class="shop-code" style="font-size: 0.7rem;">${item.code}</span>
+            <span class="cart-item-title">${item.name}</span>
+          </div>
+          <div class="cart-item-spec">${item.spec}</div>
+          <div style="font-size: 0.78rem; color: #b45309; font-weight: 700; margin-top: 0.25rem;">
+            RM ${item.unitPrice.toFixed(2)} / unit
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <div class="qty-counter">
+            <button type="button" class="qty-btn btn-cart-dec" data-index="${index}">−</button>
+            <input type="number" class="qty-val-input cart-qty-input" data-index="${index}" value="${item.qty}" min="1">
+            <button type="button" class="qty-btn btn-cart-inc" data-index="${index}">+</button>
+          </div>
+
+          <div style="font-weight: 900; font-size: 0.95rem; min-width: 80px; text-align: right; color: #1e3a8a;">
+            RM ${itemTotal.toFixed(2)}
+          </div>
+
+          <button type="button" class="btn btn-sm btn-danger-outline btn-cart-del" data-index="${index}" title="Padam Item">
+            🗑️
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Cart Qty Adjustments
+  container.querySelectorAll('.btn-cart-dec').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-index'), 10);
+      if (state.cart[idx]) {
+        if (state.cart[idx].qty > 1) {
+          state.cart[idx].qty -= 1;
+          recalculateItemTierPrice(state.cart[idx]);
+        } else {
+          state.cart.splice(idx, 1);
+        }
+        saveStateToStorage();
+        renderCartView();
+        updateCartBadges();
+      }
+    });
+  });
+
+  container.querySelectorAll('.btn-cart-inc').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-index'), 10);
+      if (state.cart[idx]) {
+        state.cart[idx].qty += 1;
+        recalculateItemTierPrice(state.cart[idx]);
+        saveStateToStorage();
+        renderCartView();
+        updateCartBadges();
+      }
+    });
+  });
+
+  container.querySelectorAll('.cart-qty-input').forEach(input => {
+    input.addEventListener('change', () => {
+      const idx = parseInt(input.getAttribute('data-index'), 10);
+      const val = Math.max(1, parseInt(input.value || '1', 10));
+      if (state.cart[idx]) {
+        state.cart[idx].qty = val;
+        recalculateItemTierPrice(state.cart[idx]);
+        saveStateToStorage();
+        renderCartView();
+        updateCartBadges();
+      }
+    });
+  });
+
+  container.querySelectorAll('.btn-cart-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-index'), 10);
+      if (state.cart[idx]) {
+        const removed = state.cart.splice(idx, 1);
+        saveStateToStorage();
+        showToast(`🗑️ ${removed[0]?.name} dipadam dari troli.`);
+        renderCartView();
+        updateCartBadges();
+      }
+    });
+  });
+
+  recalculateTotals();
 }
 
-// Generate & Share via WhatsApp
-function shareWhatsApp() {
-  const c = state.calculated;
-  const itemsText = state.items.map((i, idx) => 
-    `${idx + 1}. *${i.name}* [${i.code}]\n   ${i.spec}\n   *${i.qty} unit* x RM ${i.unitPrice.toFixed(2)} = *RM ${i.amount.toFixed(2)}*`
-  ).join('\n\n');
-
-  const text = 
-`*SEBUT HARGA RASMI (OFFICIAL QUOTATION)*
-No. Rujukan: *${state.invoiceNumber}*
-Tarikh: ${state.date}
-Kepada: *${state.customer.org || 'Pelanggan'}*
-U/P: ${state.customer.pic || '-'}
-
-Salam sejahtera. Berikut adalah senarai sebut harga bagi tempahan piala, medal & cenderamata:
-
-${itemsText}
-
----------------------------------------
-📦 Subtotal Produk: *RM ${c.itemsSubtotal.toFixed(2)}*
-🚚 Caj Penghantaran (${state.transport.name}): *RM ${c.transportCost.toFixed(2)}*
-${c.servicesTotal > 0 ? `✨ Servis & Plat Cetakan: *RM ${c.servicesTotal.toFixed(2)}*\n` : ''}${c.discountAmount > 0 ? `🎁 Diskaun Khas: *- RM ${c.discountAmount.toFixed(2)}*\n` : ''}---------------------------------------
-💰 *JUMLAH KESELURUHAN: RM ${c.grandTotal.toFixed(2)}*
-_(${c.words})_
-
-🏦 *Maklumat Bayaran / Akaun Bank:*
-Bank: ${state.bank.bankName}
-No. Akaun: *${state.bank.accountNumber}*
-Nama: ${state.bank.accountHolder}
-
-_Sebut harga ini sah selama ${state.validity}. Pesanan Tempatan (LO/LPO Sekolah KPM) diterima._
-Terima kasih!
-*${state.company.name}*
-${state.company.website}`;
-
-  const phoneClean = (state.customer.phone || '').replace(/[^0-9]/g, '');
-  const url = phoneClean 
-    ? `https://api.whatsapp.com/send?phone=6${phoneClean.startsWith('6') ? phoneClean.slice(1) : (phoneClean.startsWith('0') ? phoneClean.slice(1) : phoneClean)}&text=${encodeURIComponent(text)}`
-    : `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
-
-  window.open(url, '_blank');
+function recalculateItemTierPrice(item) {
+  if (!item.isTiered || !item.priceTiers) return;
+  for (const tier of item.priceTiers) {
+    if (item.qty >= tier.min && item.qty <= tier.max) {
+      item.unitPrice = tier.price;
+      return;
+    }
+  }
+  const lastTier = item.priceTiers[item.priceTiers.length - 1];
+  if (item.qty >= lastTier.min) {
+    item.unitPrice = lastTier.price;
+  }
 }
 
-// Save Invoice to Server API
-async function saveInvoiceToServer() {
-  const btn = document.getElementById('btnSaveServer');
-  const originalText = btn.innerHTML;
-  btn.innerHTML = '⏳ Menyimpan...';
-  btn.disabled = true;
+function setupTransportAndServices() {
+  // Populate Transport Dropdown
+  const transSelect = document.getElementById('cartTransportSelect');
+  const transAmountInput = document.getElementById('cartTransportAmount');
 
+  if (transSelect) {
+    transSelect.innerHTML = TRANSPORT_PRESETS.map(t => `
+      <option value="${t.id}" ${state.transport.presetId === t.id ? 'selected' : ''}>
+        ${t.name} (RM ${t.rate.toFixed(2)})
+      </option>
+    `).join('');
+
+    transSelect.addEventListener('change', () => {
+      const selected = TRANSPORT_PRESETS.find(t => t.id === transSelect.value);
+      if (selected) {
+        state.transport.presetId = selected.id;
+        state.transport.name = selected.name;
+        state.transport.amount = selected.rate;
+        if (transAmountInput) {
+          transAmountInput.value = selected.rate.toFixed(2);
+        }
+        saveStateToStorage();
+        recalculateTotals();
+      }
+    });
+  }
+
+  if (transAmountInput) {
+    transAmountInput.value = state.transport.amount.toFixed(2);
+    transAmountInput.addEventListener('input', () => {
+      const val = Math.max(0, parseFloat(transAmountInput.value || '0'));
+      state.transport.amount = val;
+      state.transport.presetId = 'custom-transport';
+      saveStateToStorage();
+      recalculateTotals();
+    });
+  }
+
+  // Populate Add-on Services Dropdown
+  const srvSelect = document.getElementById('cartServiceSelect');
+  if (srvSelect) {
+    srvSelect.innerHTML = SERVICE_PRESETS.map((s, idx) => `
+      <option value="${s.id}">
+        ${s.name} - ${s.desc}
+      </option>
+    `).join('');
+  }
+
+  document.getElementById('btnCartAddService')?.addEventListener('click', () => {
+    const srvId = srvSelect?.value;
+    const srv = SERVICE_PRESETS.find(s => s.id === srvId);
+    if (!srv) return;
+
+    // Check if service already added
+    const existing = state.services.find(s => s.presetId === srv.id);
+    if (existing) {
+      showToast('Servis ini sudah ada dalam senarai.');
+      return;
+    }
+
+    state.services.push({
+      id: 'srv-' + Date.now(),
+      presetId: srv.id,
+      name: srv.name,
+      rate: srv.rate,
+      perUnit: !!srv.perUnit,
+      desc: srv.desc
+    });
+
+    renderServicesList();
+    recalculateTotals();
+    showToast(`✨ Servis ditambah: ${srv.name}`);
+  });
+
+  // Back to Catalog Button
+  document.getElementById('btnBackToCatalog')?.addEventListener('click', () => goToStep(2));
+
+  // Proceed to Invoice Button
+  document.getElementById('btnGenerateInvoice')?.addEventListener('click', () => {
+    if (state.cart.length === 0) {
+      showToast('⚠️ Sila tambah sekurang-kurangnya 1 item ke troli.');
+      return;
+    }
+    goToStep(4);
+  });
+}
+
+function renderServicesList() {
+  const container = document.getElementById('cartServicesList');
+  if (!container) return;
+
+  const totalCartQty = state.cart.reduce((s, i) => s + (parseInt(i.qty, 10) || 0), 0);
+
+  if (state.services.length === 0) {
+    container.innerHTML = '<div style="font-size: 0.75rem; color: #94a3b8; font-style: italic;">Tiada servis tambahan dipilih.</div>';
+    return;
+  }
+
+  container.innerHTML = state.services.map((srv, idx) => {
+    const cost = srv.perUnit ? (srv.rate * totalCartQty) : srv.rate;
+    const calcLabel = srv.perUnit ? `(RM ${srv.rate.toFixed(2)} x ${totalCartQty} unit)` : '';
+
+    return `
+      <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.4rem 0.6rem; margin-top: 0.35rem; font-size: 0.78rem;">
+        <div>
+          <span style="font-weight: 700; color: #1e3a8a;">${srv.name}</span>
+          <span style="font-size: 0.7rem; color: #64748b; margin-left: 0.35rem;">${calcLabel}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span style="font-weight: 800; color: #0f172a;">RM ${cost.toFixed(2)}</span>
+          <button type="button" class="btn-del-srv" data-index="${idx}" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 0.8rem; font-weight: 800;">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.btn-del-srv').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-index'), 10);
+      state.services.splice(idx, 1);
+      renderServicesList();
+      recalculateTotals();
+    });
+  });
+}
+
+function recalculateTotals() {
+  const subtotal = state.cart.reduce((sum, item) => sum + ((parseFloat(item.unitPrice) || 0) * (parseInt(item.qty, 10) || 0)), 0);
+  const totalCartQty = state.cart.reduce((s, i) => s + (parseInt(i.qty, 10) || 0), 0);
+
+  const transport = Math.max(0, parseFloat(state.transport.amount) || 0);
+
+  const servicesTotal = state.services.reduce((sum, srv) => {
+    const amount = srv.perUnit ? (srv.rate * totalCartQty) : srv.rate;
+    return sum + amount;
+  }, 0);
+
+  const grandTotal = subtotal + transport + servicesTotal;
+
+  // Render to Step 3 Summary Table
+  const subtotalEl = document.getElementById('calcSubtotal');
+  const transEl = document.getElementById('calcTransport');
+  const srvEl = document.getElementById('calcServices');
+  const srvRow = document.getElementById('rowCalcServices');
+  const grandTotalEl = document.getElementById('calcGrandTotal');
+
+  if (subtotalEl) subtotalEl.textContent = `RM ${subtotal.toFixed(2)}`;
+  if (transEl) transEl.textContent = `RM ${transport.toFixed(2)}`;
+
+  if (srvEl && srvRow) {
+    if (servicesTotal > 0) {
+      srvRow.style.display = 'table-row';
+      srvEl.textContent = `RM ${servicesTotal.toFixed(2)}`;
+    } else {
+      srvRow.style.display = 'none';
+    }
+  }
+
+  if (grandTotalEl) grandTotalEl.textContent = `RM ${grandTotal.toFixed(2)}`;
+
+  return { subtotal, transport, servicesTotal, grandTotal, totalCartQty };
+}
+
+// ========================================================
+// STEP 4: FINAL OFFICIAL INVOICE SHEET & ACTION HUB
+// ========================================================
+function renderInvoiceSheet() {
+  const totals = recalculateTotals();
+
+  // Company Information
+  setText('invCompanyName', state.company.name);
+  setText('invCompanyReg', state.company.reg);
+  setText('invCompanyAddress', state.company.address);
+  setText('invCompanyContact', `Tel: ${state.company.phone} | E-mel: ${state.company.email}`);
+
+  // Customer Information
+  setText('invCustomerOrg', state.customer.org || 'Pelanggan Am');
+  setText('invCustomerPic', state.customer.pic ? `U/P: ${state.customer.pic}` : '');
+  setText('invCustomerContact', state.customer.phone ? `Tel: ${state.customer.phone}` : '');
+  setText('invCustomerAddress', state.customer.address || '-');
+
+  // Document Metadata
+  const docTitles = {
+    quotation: { main: 'SEBUT HARGA RASMI', sub: 'OFFICIAL QUOTATION', badge: 'RASMI', label: 'No. Sebut Harga:' },
+    invoice: { main: 'INVOIS RASMI', sub: 'TAX / COMMERCIAL INVOICE', badge: 'TERBIT', label: 'No. Invois:' },
+    do: { main: 'NOTA PENGHANTARAN', sub: 'DELIVERY ORDER (DO)', badge: 'DIHANTAR', label: 'No. D.O:' },
+    receipt: { main: 'RESIT RASMI', sub: 'OFFICIAL RECEIPT', badge: 'DIBAYAR', label: 'No. Resit:' }
+  };
+
+  const meta = docTitles[state.docType] || docTitles.quotation;
+  setText('invDocTitleMain', meta.main);
+  setText('invDocTitleSub', meta.sub);
+  setText('invStatusBadge', meta.badge);
+  setText('invNoLabel', meta.label);
+  setText('invDocNumber', state.invoiceNumber);
+  setText('invDocDate', state.date);
+  setText('invDocValidity', state.validity);
+  setText('invDocRefNo', state.customer.refNo || '-');
+  setText('invSigDate', state.date);
+
+  // Table Items
+  const tbody = document.getElementById('invItemsTbody');
+  if (tbody) {
+    tbody.innerHTML = state.cart.map((item, idx) => {
+      const lineTotal = (parseFloat(item.unitPrice) || 0) * (parseInt(item.qty, 10) || 0);
+      return `
+        <tr>
+          <td class="text-center">${idx + 1}</td>
+          <td>
+            <div style="font-weight: 800; color: #0f172a;">${item.code} - ${item.name}</div>
+            <div style="font-size: 0.76rem; color: #64748b; margin-top: 0.15rem;">${item.spec}</div>
+          </td>
+          <td class="text-center" style="font-weight: 700;">${item.qty}</td>
+          <td class="text-right">RM ${item.unitPrice.toFixed(2)}</td>
+          <td class="text-right" style="font-weight: 800;">RM ${lineTotal.toFixed(2)}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // Summary Lines
+  setText('invSubtotal', `RM ${totals.subtotal.toFixed(2)}`);
+
+  // Transport Row
+  const transRow = document.getElementById('invTransportRow');
+  const transLabel = document.getElementById('invTransportLabel');
+  const transVal = document.getElementById('invTransportVal');
+  if (transRow && transLabel && transVal) {
+    if (totals.transport > 0) {
+      transRow.style.display = 'table-row';
+      transLabel.textContent = `Penghantaran (${state.transport.name}):`;
+      transVal.textContent = `RM ${totals.transport.toFixed(2)}`;
+    } else {
+      transRow.style.display = 'none';
+    }
+  }
+
+  // Services Row
+  const srvRow = document.getElementById('invServicesRow');
+  const srvLabel = document.getElementById('invServicesLabel');
+  const srvVal = document.getElementById('invServicesVal');
+  if (srvRow && srvLabel && srvVal) {
+    if (totals.servicesTotal > 0) {
+      srvRow.style.display = 'table-row';
+      const srvNames = state.services.map(s => s.name.split('(')[0].trim()).join(', ');
+      srvLabel.textContent = `Servis & Cetakan (${srvNames}):`;
+      srvVal.textContent = `RM ${totals.servicesTotal.toFixed(2)}`;
+    } else {
+      srvRow.style.display = 'none';
+    }
+  }
+
+  setText('invGrandTotal', `RM ${totals.grandTotal.toFixed(2)}`);
+
+  // Amount In Words (Bahasa Melayu)
+  const wordsText = numberToMalayWords(totals.grandTotal);
+  setText('invWordsText', wordsText);
+
+  // Bank Info
+  setText('invBankName', state.bank.bankName || 'Maybank Islamic Berhad');
+  setText('invBankAccNo', state.bank.accountNumber || '5123 4567 8901');
+  setText('invBankHolder', state.bank.accountHolder || 'SENTINEL AWARDS & TROPHIES ENTERPRISE');
+
+  // DuitNow QR
+  const qrImg = document.getElementById('invDuitNowQr');
+  if (qrImg) {
+    const qrData = `DuitNow-SentinelAwards-RM${totals.grandTotal.toFixed(2)}`;
+    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrData)}`;
+  }
+
+  // Auto-save to Server API in background
+  syncInvoiceToServer(totals);
+}
+
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+// Background Server Sync
+async function syncInvoiceToServer(totals) {
   try {
     const payload = {
-      id: state.currentInvoiceId,
+      id: state.invoiceNumber.toLowerCase().replace(/[^a-z0-9]/g, '-'),
       invoiceNumber: state.invoiceNumber,
       docType: state.docType,
-      status: state.status,
       date: state.date,
       validity: state.validity,
-      refNo: state.refNo,
-      company: state.company,
       customer: state.customer,
-      items: state.items,
+      items: state.cart,
       transport: state.transport,
       services: state.services,
-      rushFee: state.rushFee,
-      discountType: state.discountType,
-      discountValue: state.discountValue,
-      taxRate: state.taxRate,
-      bank: state.bank,
-      grandTotal: state.calculated.grandTotal,
-      words: state.calculated.words,
+      subtotal: totals.subtotal,
+      grandTotal: totals.grandTotal,
+      status: 'published'
     };
 
-    const res = await fetch('/api/invoices', {
+    await fetch('/api/invoices', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-
-    const data = await res.json();
-    if (data.success) {
-      state.currentInvoiceId = data.id;
-      btn.innerHTML = '✅ Berjaya Disimpan!';
-      setTimeout(() => {
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-      }, 2000);
-      loadSavedInvoicesCount();
-    } else {
-      throw new Error(data.error);
-    }
-  } catch (err) {
-    alert('Ralat menyimpan sebut harga: ' + err.message);
-    btn.innerHTML = originalText;
-    btn.disabled = false;
-  }
-}
-
-// Invoices History Modal
-async function openHistoryModal() {
-  const modal = document.getElementById('invoicesListModal');
-  const body = document.getElementById('invoicesListBody');
-  body.innerHTML = '<div style="text-align:center; padding: 1.5rem;">Memuatkan rekod sebut harga...</div>';
-  modal.classList.add('active');
-
-  try {
-    const res = await fetch('/api/invoices');
-    const data = await res.json();
-    if (!data.success || data.invoices.length === 0) {
-      body.innerHTML = `
-        <div style="text-align:center; padding: 2rem; color: #64748b;">
-          Belum ada sebut harga disimpan di pangkalan data.
-        </div>
-      `;
-      return;
-    }
-
-    body.innerHTML = `
-      <table style="width:100%; border-collapse: collapse; font-size: 0.82rem;">
-        <thead>
-          <tr style="background:#f1f5f9; text-align:left; border-bottom: 2px solid #cbd5e1;">
-            <th style="padding: 0.5rem;">No. Invois</th>
-            <th style="padding: 0.5rem;">Pelanggan</th>
-            <th style="padding: 0.5rem;">Tarikh</th>
-            <th style="padding: 0.5rem; text-align: right;">Jumlah (RM)</th>
-            <th style="padding: 0.5rem; text-align: center;">Tindakan</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${data.invoices.map(inv => `
-            <tr style="border-bottom: 1px solid #e2e8f0;">
-              <td style="padding: 0.5rem; font-weight: 700; color: #1e3a8a;">${inv.invoiceNumber}</td>
-              <td style="padding: 0.5rem;">${inv.customerName}</td>
-              <td style="padding: 0.5rem; color: #64748b;">${inv.date}</td>
-              <td style="padding: 0.5rem; text-align: right; font-weight: 700;">RM ${inv.total.toFixed(2)}</td>
-              <td style="padding: 0.5rem; text-align: center;">
-                <button type="button" class="btn btn-sm btn-primary load-inv-btn" data-id="${inv.id}">Buka</button>
-              </td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    `;
-
-    body.querySelectorAll('.load-inv-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const id = btn.getAttribute('data-id');
-        const r = await fetch(`/api/invoices/${id}`);
-        const d = await r.json();
-        if (d.success && d.invoice) {
-          const inv = d.invoice;
-          state.currentInvoiceId = inv.id;
-          state.docType = inv.docType || 'quotation';
-          state.status = inv.status || 'draft';
-          state.invoiceNumber = inv.invoiceNumber;
-          state.date = inv.date;
-          state.validity = inv.validity;
-          state.refNo = inv.refNo || '';
-          if (inv.company) state.company = inv.company;
-          if (inv.customer) state.customer = inv.customer;
-          if (inv.items) state.items = inv.items;
-          if (inv.transport) state.transport = inv.transport;
-          if (inv.services) state.services = inv.services;
-          state.rushFee = inv.rushFee || 0;
-          state.discountType = inv.discountType || 'fixed';
-          state.discountValue = inv.discountValue || 0;
-          state.taxRate = inv.taxRate || 0;
-
-          closeModal();
-          renderBuilderForm();
-          recalculateAndRender();
-        }
-      });
-    });
-
-  } catch (err) {
-    body.innerHTML = `<div style="color:red; padding:1rem;">Gagal memuatkan rekod: ${err.message}</div>`;
-  }
-}
-
-async function loadSavedInvoicesCount() {
-  try {
-    const res = await fetch('/api/invoices');
-    const data = await res.json();
-    if (data.success && data.invoices) {
-      const badge = document.getElementById('historyCountBadge');
-      if (badge) badge.textContent = data.invoices.length;
-    }
   } catch (e) {
-    // ignore
+    // Silent fail if offline or unreachable
   }
 }
+
+// Setup Step 4 Action Buttons
+function setupInvoiceActionButtons() {
+  // Back to Cart
+  document.getElementById('btnBackToCart')?.addEventListener('click', () => goToStep(3));
+
+  // Switch Document Types
+  document.querySelectorAll('.doc-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.doc-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const docType = btn.getAttribute('data-doctype');
+      state.docType = docType;
+      state.invoiceNumber = generateDocNumber(docType);
+      renderInvoiceSheet();
+      showToast(`Dokumen ditukar kepada: ${btn.textContent}`);
+    });
+  });
+
+  // Print PDF
+  document.getElementById('btnPrintPdfDirect')?.addEventListener('click', () => {
+    window.print();
+  });
+
+  // Direct WhatsApp Button
+  document.getElementById('btnWhatsAppDirect')?.addEventListener('click', () => {
+    const totals = recalculateTotals();
+    const docTitles = {
+      quotation: 'SEBUT HARGA RASMI (OFFICIAL QUOTATION)',
+      invoice: 'INVOIS RASMI (TAX INVOICE)',
+      do: 'NOTA PENGHANTARAN (DELIVERY ORDER)',
+      receipt: 'RESIT RASMI PEMBAYARAN'
+    };
+
+    let itemsText = state.cart.map((item, idx) => {
+      const lineTotal = (item.unitPrice * item.qty).toFixed(2);
+      return `${idx + 1}. *${item.code}* - ${item.name}\n   - Spesifikasi: ${item.spec}\n   - Kuantiti: ${item.qty} unit x RM ${item.unitPrice.toFixed(2)} = *RM ${lineTotal}*`;
+    }).join('\n\n');
+
+    let transportText = totals.transport > 0 ? `\n🚚 *Penghantaran (${state.transport.name}):* RM ${totals.transport.toFixed(2)}` : '';
+    let servicesText = totals.servicesTotal > 0 ? `\n✨ *Servis & Cetakan:* RM ${totals.servicesTotal.toFixed(2)}` : '';
+
+    const malayWords = numberToMalayWords(totals.grandTotal);
+
+    const message = 
+`🏆 *SENTINEL AWARDS & TROPHIES*
+*${docTitles[state.docType] || 'DOKUMEN RASMI'}*
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+📄 *No. Dokumen:* ${state.invoiceNumber}
+📅 *Tarikh:* ${state.date}
+⏳ *Tempoh Sah:* ${state.validity}
+
+👤 *Disediakan Khas Untuk:*
+*${state.customer.org || 'Pelanggan'}*
+U/P: ${state.customer.pic || '-'}
+Tel: ${state.customer.phone || '-'}
+Alamat: ${state.customer.address || '-'}
+${state.customer.refNo ? `No. Rujukan / LPO: ${state.customer.refNo}` : ''}
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+📋 *SENARAI ITEM PESANAN:*
+
+${itemsText}
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+Subtotal Produk: RM ${totals.subtotal.toFixed(2)}${transportText}${servicesText}
+
+💰 *JUMLAH KESELURUHAN: RM ${totals.grandTotal.toFixed(2)}*
+🗣️ _${malayWords}_
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+🏦 *Maklumat Pembayaran Maybank:*
+No. Akaun: *${state.bank.accountNumber}*
+Nama: *${state.bank.accountHolder}*
+* e-Perolehan & Pesanan Kerajaan (LO/LPO) Sekolah KPM diterima.
+
+🌐 Semak & Cetak Online: https://invoice.sentinelai.studio/
+
+Sila balas mesej ini untuk pengesahan artwork & tempahan. Terima kasih!`;
+
+    // Target clean phone number if available
+    let targetPhone = (state.customer.phone || '').replace(/[^0-9]/g, '');
+    if (targetPhone.startsWith('0')) {
+      targetPhone = '60' + targetPhone.slice(1);
+    }
+
+    const waUrl = targetPhone 
+      ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+    window.open(waUrl, '_blank');
+  });
+}
+
+// Setup Step Wizard navigation clicks
+function setupWizardNav() {
+  document.querySelectorAll('.step-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const step = parseInt(item.getAttribute('data-step'), 10);
+      if (step) {
+        goToStep(step);
+      }
+    });
+  });
+}
+
+// ========================================================
+// APP INITIALIZATION
+// ========================================================
+document.addEventListener('DOMContentLoaded', () => {
+  loadStateFromStorage();
+  setupCustomerForm();
+  setupCatalogSearch();
+  setupModalListeners();
+  setupTransportAndServices();
+  setupInvoiceActionButtons();
+  setupWizardNav();
+
+  // If customer is already filled, can start at catalog or step 1
+  if (state.customer.org || state.customer.pic) {
+    updateHeaderCustomerTag();
+    // Start at Step 1 or Step 2
+    goToStep(1);
+  } else {
+    goToStep(1);
+  }
+});
