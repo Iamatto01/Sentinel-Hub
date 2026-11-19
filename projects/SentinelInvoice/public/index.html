@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sentinel Invoice & Quotation Studio | invoice.sentinelai.studio</title>
   <meta name="description" content="Automated Customer-Ready Quotation & Invoice Generator for Trophies & Medals">
-  <link rel="stylesheet" href="style.css?v=2.1">
+  <link rel="stylesheet" href="style.css?v=2.2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -375,18 +375,9 @@
                 <div class="words-text" id="invWordsText">RINGGIT MALAYSIA LAPAN RATUS LIMA PULUH SAHAJA</div>
               </div>
 
-              <!-- Payment & Bank Info -->
-              <div class="payment-banking-box">
-                <div class="banking-header">
-                  <span>🏦</span> Maklumat Pembayaran Bank Rasmi
-                </div>
-                <div class="banking-detail-line">Bank: <strong id="invBankName">Maybank Islamic Berhad</strong></div>
-                <div class="banking-detail-line">No. Akaun: <strong id="invBankAccNo">5123 4567 8901</strong></div>
-                <div class="banking-detail-line">Penama Akaun: <strong id="invBankHolder">SENTINEL AWARDS & TROPHIES ENTERPRISE</strong></div>
-                <div style="font-size: 0.7rem; color: #78350f; margin-top: 0.35rem; line-height: 1.35;">
-                  * Pesanan Tempatan Kerajaan (LO/LPO Sekolah KPM / e-Perolehan) diterima.<br>
-                  * Pelanggan Swasta/Individu: 50% deposit pengesahan, baki 50% sebelum penghantaran.
-                </div>
+              <div style="font-size: 0.74rem; color: #64748b; margin-top: 0.75rem; line-height: 1.5;">
+                • Pesanan Tempatan Kerajaan (LO/LPO Sekolah KPM / e-Perolehan) diterima.<br>
+                • Tempoh siap pesanan: 5 hingga 7 hari bekerja selepas pengesahan reka bentuk (artwork).
               </div>
             </div>
 
@@ -409,15 +400,6 @@
                   <td id="invGrandTotal">RM 0.00</td>
                 </tr>
               </table>
-
-              <!-- DuitNow QR -->
-              <div style="margin-top: 1rem; display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem;">
-                <div style="text-align: right; font-size: 0.72rem; color: #64748b;">
-                  <strong>Imbas DuitNow QR</strong><br>
-                  Bayaran Pantas
-                </div>
-                <img id="invDuitNowQr" src="" alt="DuitNow QR" style="width: 70px; height: 70px; border-radius: 4px; border: 1px solid #cbd5e1;">
-              </div>
             </div>
           </div>
 
@@ -505,7 +487,7 @@
   </div>
 
   <!-- Scripts -->
-  <script type="module" src="catalog-data.js?v=2.1"></script>
-  <script type="module" src="app.js?v=2.1"></script>
+  <script type="module" src="catalog-data.js?v=2.2"></script>
+  <script type="module" src="app.js?v=2.2"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ import {
   TRANSPORT_PRESETS,
   SERVICE_PRESETS,
   DEFAULT_BANK_INFO
-} from './catalog-data.js?v=2.1';
+} from './catalog-data.js?v=2.2';
 
 // Convert number to Ringgit Malaysia words in Malay
 function numberToMalayWords(amount) {
@@ -1117,18 +1117,6 @@ function renderInvoiceSheet() {
   const wordsText = numberToMalayWords(totals.grandTotal);
   setText('invWordsText', wordsText);
 
-  // Bank Info
-  setText('invBankName', state.bank.bankName || 'Maybank Islamic Berhad');
-  setText('invBankAccNo', state.bank.accountNumber || '5123 4567 8901');
-  setText('invBankHolder', state.bank.accountHolder || 'SENTINEL AWARDS & TROPHIES ENTERPRISE');
-
-  // DuitNow QR
-  const qrImg = document.getElementById('invDuitNowQr');
-  if (qrImg) {
-    const qrData = `DuitNow-SentinelAwards-RM${totals.grandTotal.toFixed(2)}`;
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrData)}`;
-  }
-
   // Auto-save to Server API in background
   syncInvoiceToServer(totals);
 }
@@ -1234,11 +1222,6 @@ Subtotal Produk: RM ${totals.subtotal.toFixed(2)}${transportText}${servicesText}
 💰 *JUMLAH KESELURUHAN: RM ${totals.grandTotal.toFixed(2)}*
 🗣️ _${malayWords}_
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
-🏦 *Maklumat Pembayaran Maybank:*
-No. Akaun: *${state.bank.accountNumber}*
-Nama: *${state.bank.accountHolder}*
-* e-Perolehan & Pesanan Kerajaan (LO/LPO) Sekolah KPM diterima.
-
 🌐 Semak & Cetak Online: https://invoice.sentinelai.studio/
 
 Sila balas mesej ini untuk pengesahan artwork & tempahan. Terima kasih!`;
