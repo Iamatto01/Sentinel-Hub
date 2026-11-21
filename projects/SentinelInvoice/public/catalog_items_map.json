@@ -1,0 +1,642 @@
+{
+  "1": [
+    {
+      "id": "acr-001",
+      "code": "ACR-MEDAL",
+      "name": "Colourful Acrylic Medal (Custom Die-Cut)",
+      "page": 1
+    }
+  ],
+  "2": [
+    {
+      "id": "chg-205",
+      "code": "CHG 205",
+      "name": "Medal Besi Bintang Melingkar (Star Border)",
+      "page": 2
+    },
+    {
+      "id": "chg-217",
+      "code": "CHG 217",
+      "name": "Medal Besi Modern Diagonal Track",
+      "page": 2
+    },
+    {
+      "id": "chg-218",
+      "code": "CHG 218",
+      "name": "Medal Besi Oval Sunburst & Stars",
+      "page": 2
+    },
+    {
+      "id": "chg-213",
+      "code": "CHG 213",
+      "name": "Medal Besi Perisai Sukan (Shield Shape)",
+      "page": 2
+    },
+    {
+      "id": "chg-211",
+      "code": "CHG 211",
+      "name": "Medal Besi Dua Muka (Front/Back Custom)",
+      "page": 2
+    },
+    {
+      "id": "chg-214",
+      "code": "CHG 214",
+      "name": "Medal Besi Kelopak Bintang 8 Penjuru",
+      "page": 2
+    },
+    {
+      "id": "chg-208",
+      "code": "CHG 208",
+      "name": "Medal Besi Bunga Matahari (Sunflower Lotus)",
+      "page": 2
+    },
+    {
+      "id": "chg-212",
+      "code": "CHG 212",
+      "name": "Medal Besi Kerawang Bunga Raya",
+      "page": 2
+    },
+    {
+      "id": "chg-209",
+      "code": "CHG 209",
+      "name": "Medal Besi Karangan Daun Laurel (Laurel Wreath)",
+      "page": 2
+    },
+    {
+      "id": "chg-215",
+      "code": "CHG 215",
+      "name": "Songket Design Medal (Round Songket Border)",
+      "page": 2
+    },
+    {
+      "id": "chg-216",
+      "code": "CHG 216",
+      "name": "Songket Design Medal (Border Rantai Songket)",
+      "page": 2
+    }
+  ],
+  "3": [
+    {
+      "id": "hg-2021",
+      "code": "HG 2021-03",
+      "name": "Plastic Medal Spiral Sunburst (G/S/B)",
+      "page": 3
+    },
+    {
+      "id": "hg-2027",
+      "code": "HG 2027-03",
+      "name": "Plastic Medal Track Bulat (G/S/B)",
+      "page": 3
+    },
+    {
+      "id": "hg-2028",
+      "code": "HG 2028-03",
+      "name": "Plastic Medal Laurel Garland (G/S/B)",
+      "page": 3
+    },
+    {
+      "id": "hg-2073",
+      "code": "HG 2073-03",
+      "name": "Plastic Medal Bintang 8 Daun (G/S/B)",
+      "page": 3
+    },
+    {
+      "id": "hg-2075",
+      "code": "HG 2075-03",
+      "name": "Plastic Medal Gerigi Bunga (G/S/B)",
+      "page": 3
+    },
+    {
+      "id": "hg-2077",
+      "code": "HG 2077-03",
+      "name": "Plastic Medal Bintang Sisi (G/S/B)",
+      "page": 3
+    },
+    {
+      "id": "chg-301-01",
+      "code": "CHG 301-01",
+      "name": "Plastic Stand Kotak Berlian Gantung (Suspension Frame)",
+      "page": 3
+    },
+    {
+      "id": "chg-302-01",
+      "code": "CHG 302-01",
+      "name": "Plastic Stand Berlian Rombus Solid",
+      "page": 3
+    },
+    {
+      "id": "ws-7039",
+      "code": "WS-7039",
+      "name": "Plastic Stand Plaque Tegak (120mm x 90mm)",
+      "page": 3
+    }
+  ],
+  "4": [
+    {
+      "id": "sm-ac021",
+      "code": "SM-AC021",
+      "name": "Acrylic Stand \"Tahniah!\" Graduasi Buku & Bintang",
+      "page": 4
+    },
+    {
+      "id": "sm-ac022",
+      "code": "SM-AC022",
+      "name": "Acrylic Stand \"Tahniah!\" Graduasi Belon Ria",
+      "page": 4
+    },
+    {
+      "id": "sm-ac001",
+      "code": "SM-AC001",
+      "name": "Acrylic Stand Medal Api Biru/Merah (Shield Crest)",
+      "page": 4
+    },
+    {
+      "id": "sm-ac002",
+      "code": "SM-AC002",
+      "name": "Acrylic Stand Sayap Merah Emas (Geometric Wing)",
+      "page": 4
+    },
+    {
+      "id": "sm-ac003",
+      "code": "SM-AC003",
+      "name": "Acrylic Stand Tiga Tokoh Kejayaan (Figure Trio)",
+      "page": 4
+    },
+    {
+      "id": "sm-ac004",
+      "code": "SM-AC004",
+      "name": "Acrylic Stand Menara Biru Diraja (Royal Column)",
+      "page": 4
+    },
+    {
+      "id": "sm-ac005",
+      "code": "SM-AC005",
+      "name": "Acrylic Stand Bintang Titisan Teal (Teardrop Star)",
+      "page": 4
+    }
+  ],
+  "5": [
+    {
+      "id": "sm-ac006-020",
+      "code": "SM-AC006 s/d SM-AC020",
+      "name": "Acrylic Stand Medal Siri Moden (Pelbagai Corak)",
+      "page": 5
+    }
+  ],
+  "6": [
+    {
+      "id": "ss-4037",
+      "code": "SS-4037 (T)",
+      "name": "Souvenir Stand Kristal Bunga (H 150mm x W 125mm)",
+      "page": 6
+    },
+    {
+      "id": "ss-4038",
+      "code": "SS-4038 (T)",
+      "name": "Souvenir Stand Bintang Gemilang (H 150mm x W 125mm)",
+      "page": 6
+    },
+    {
+      "id": "ss-4034",
+      "code": "SS-4034 (T/BL)",
+      "name": "Souvenir Stand Sayap Berkembar (H 170mm x W 125mm)",
+      "page": 6
+    },
+    {
+      "id": "ss-4036",
+      "code": "SS-4036 (T/BL)",
+      "name": "Souvenir Stand Bintang Pen Holder (H 175mm x W 115mm)",
+      "page": 6
+    },
+    {
+      "id": "ss-4033",
+      "code": "SS-4033 (T/BL)",
+      "name": "Souvenir Stand Segiempat Ombak (H 150mm x W 110mm)",
+      "page": 6
+    },
+    {
+      "id": "ss-4035",
+      "code": "SS-4035 (T/BL)",
+      "name": "Souvenir Stand Kipas Sinar (H 145mm x W 110mm)",
+      "page": 6
+    },
+    {
+      "id": "sd-001",
+      "code": "SD-001",
+      "name": "Songket Stand Medal (Red / Blue Songket)",
+      "page": 6
+    },
+    {
+      "id": "sd-002",
+      "code": "SD-002",
+      "name": "Songket Stand Medal Menara Tinggi (Red / Blue)",
+      "page": 6
+    }
+  ],
+  "7": [
+    {
+      "id": "sm-3080",
+      "code": "SM 3080-01",
+      "name": "Stand Medal Bintang Piala (G, S, B)",
+      "page": 7
+    },
+    {
+      "id": "sm-3077",
+      "code": "SM 3077-02",
+      "name": "Stand Medal Bintang Berganda (Double Star Burst)",
+      "page": 7
+    },
+    {
+      "id": "sm-3075",
+      "code": "SM 3075-02",
+      "name": "Stand Medal Piala Chalice Berbunga (H: 245mm)",
+      "page": 7
+    },
+    {
+      "id": "sm-3074",
+      "code": "SM 3074-02",
+      "name": "Stand Medal Bintang & Bola Dunia (H: 220mm)",
+      "page": 7
+    },
+    {
+      "id": "sm-3079-01",
+      "code": "SM 3079-01",
+      "name": "Stand Medal Jalur Warna (Gold Red / Silver Blue)",
+      "page": 7
+    }
+  ],
+  "8": [
+    {
+      "id": "sm-3046",
+      "code": "SM 3046",
+      "name": "Stand Medal Jalur Gemilang Malaysia (H: 290mm)",
+      "page": 8
+    },
+    {
+      "id": "sm-3047-3051",
+      "code": "SM 3047 - SM 3051",
+      "name": "Stand Medal Corak Pelangi & Kerawang (H: 290mm)",
+      "page": 8
+    }
+  ],
+  "9": [
+    {
+      "id": "wd-007",
+      "code": "WD-007",
+      "name": "Wood Plaque Eksekutif + Pen Holder Emas",
+      "page": 9
+    },
+    {
+      "id": "wd-011",
+      "code": "WD-011",
+      "name": "Wood Plaque Perisai Hitam (Shield Plaque)",
+      "page": 9
+    },
+    {
+      "id": "wd-012",
+      "code": "WD-012",
+      "name": "Wood Plaque Mahkota + Pen Holder Emas",
+      "page": 9
+    },
+    {
+      "id": "ws-7097-p9",
+      "code": "WS-7097",
+      "name": "Wood Plaque Berlian Songket (Diamond Shape)",
+      "page": 9
+    },
+    {
+      "id": "ws-7098-p9",
+      "code": "WS-7098",
+      "name": "Wood Plaque Panji Hijau (Green Peak Shape)",
+      "page": 9
+    },
+    {
+      "id": "ws-7099-p9",
+      "code": "WS-7099",
+      "name": "Wood Plaque Slant Bunga Ros (Floral Slant)",
+      "page": 9
+    }
+  ],
+  "10": [
+    {
+      "id": "ws-8001",
+      "code": "WS-8001",
+      "name": "Wood Plaque Tradisi Songket (Red / Blue)",
+      "page": 10
+    },
+    {
+      "id": "ws-8002",
+      "code": "WS-8002",
+      "name": "Wood Plaque Border Songket Penuh (Blue / Red)",
+      "page": 10
+    },
+    {
+      "id": "ws-8004",
+      "code": "WS-8004",
+      "name": "Wood Plaque Jalur Emas Motif Melayu (Blue / Red)",
+      "page": 10
+    }
+  ],
+  "11": [
+    {
+      "id": "ws-8006",
+      "code": "WS-8006",
+      "name": "Wood Plaque Bujur Songket Segi Tiga (Red / Blue)",
+      "page": 11
+    },
+    {
+      "id": "ws-8008",
+      "code": "WS-8008",
+      "name": "Wood Plaque Bintang Suria Logam (Star Disc Plaque)",
+      "page": 11
+    }
+  ],
+  "13": [
+    {
+      "id": "ws-7201",
+      "code": "WS-7201",
+      "name": "Wood Plaque Sijil Bingkai Kaca (Vertical / Horizontal)",
+      "page": 13
+    }
+  ],
+  "16": [
+    {
+      "id": "ws-8010",
+      "code": "WS-8010",
+      "name": "Wood Plaque Rehal Al-Quran (W: 270mm x H: 195mm)",
+      "page": 16
+    },
+    {
+      "id": "ws-8011",
+      "code": "WS-8011",
+      "name": "Wood Plaque Mimbar / Podium (W: 93mm x H: 145mm)",
+      "page": 16
+    }
+  ],
+  "12": [
+    {
+      "id": "ws-7080",
+      "code": "WS-7080",
+      "name": "Flipping Songket Box Plaque (Buka Lipat Songket)",
+      "page": 12
+    },
+    {
+      "id": "ws-7071-7072",
+      "code": "WS-7071 / WS-7072",
+      "name": "Plastic Songket Box (Vertical / Horizontal)",
+      "page": 12
+    }
+  ],
+  "15": [
+    {
+      "id": "ws-7003-7004",
+      "code": "WS-7003 / WS-7004",
+      "name": "Songket Velvet Box (Maroon / Red / Blue)",
+      "page": 15
+    },
+    {
+      "id": "ws-8014",
+      "code": "WS-8014",
+      "name": "Full Songket Box (Red / Blue Songket)",
+      "page": 15
+    },
+    {
+      "id": "ws-7001-03",
+      "code": "WS-7001.03",
+      "name": "Velvet Box Wood (Maroon / Red / Blue)",
+      "page": 15
+    },
+    {
+      "id": "ws-7061-7062",
+      "code": "WS-7061 / WS-7062",
+      "name": "Velvet Box Standing Lipat (Red / Blue)",
+      "page": 15
+    }
+  ],
+  "17": [
+    {
+      "id": "amt-5090",
+      "code": "AMT-5090",
+      "name": "Piala Bintang Jalur Gemilang (H: 295mm)",
+      "page": 17
+    },
+    {
+      "id": "alt-056-p17",
+      "code": "ALT-056",
+      "name": "Piala Bintang Menara Kerawang (H: 310mm)",
+      "page": 17
+    },
+    {
+      "id": "amt-6015",
+      "code": "AMT-6015",
+      "name": "Piala Cawan Emas Berpemberat (H: 240mm)",
+      "page": 17
+    },
+    {
+      "id": "alt-008",
+      "code": "ALT-008",
+      "name": "Piala Obor Kejohanan (Torch Cup A/B/C)",
+      "page": 17
+    }
+  ],
+  "18": [
+    {
+      "id": "pmt-7013-7016",
+      "code": "PMT-7013 / 7014 / 7016",
+      "name": "Piala Daun Api Ombak Berwarna (H: 340-380mm)",
+      "page": 18
+    },
+    {
+      "id": "pmt-7020",
+      "code": "PMT-7020",
+      "name": "Piala Menara Cawan Emas/Biru (H: 485mm)",
+      "page": 18
+    },
+    {
+      "id": "pmt-7024-7027",
+      "code": "PMT-7024 / 7027",
+      "name": "Piala Gergasi Menara Tiang (H: 540-550mm)",
+      "page": 18
+    },
+    {
+      "id": "pmt-7028",
+      "code": "PMT-7028",
+      "name": "Piala Menara Bintang Megah (H: 620mm)",
+      "page": 18
+    }
+  ],
+  "19": [
+    {
+      "id": "alt-058",
+      "code": "ALT-058",
+      "name": "Piala Set Bintang Mahkota (Star Crown A/B/C)",
+      "page": 19
+    }
+  ],
+  "20": [
+    {
+      "id": "alt-061-065",
+      "code": "ALT-061 s/d ALT-065",
+      "name": "Piala Tiang Riben & Bintang (Siri A/B/C)",
+      "page": 20
+    }
+  ],
+  "21": [
+    {
+      "id": "pmt-6027",
+      "code": "PMT-6027",
+      "name": "Piala Cawan Diraja Grand Champion (H: 565mm)",
+      "page": 21
+    },
+    {
+      "id": "pmt-6028",
+      "code": "PMT-6028",
+      "name": "Piala Cawan Emas Kerawang Sayap (H: 565mm)",
+      "page": 21
+    },
+    {
+      "id": "pmt-6041-6042",
+      "code": "PMT-6041 / PMT-6042",
+      "name": "Piala Mangkuk Luas (Wide Cup Gold / Silver)",
+      "page": 21
+    }
+  ],
+  "22": [
+    {
+      "id": "pmt-003-009",
+      "code": "PMT-003 s/d PMT-009",
+      "name": "Trofi Alloy Pewter Logam Perak (280mm - 460mm)",
+      "page": 22
+    },
+    {
+      "id": "alt-049",
+      "code": "ALT-049",
+      "name": "Big Trophy Menara 2 Tiang (H: 800mm)",
+      "page": 22
+    },
+    {
+      "id": "alt-053",
+      "code": "ALT-053",
+      "name": "Big Trophy Menara 2 Tiang Spiral Emas (H: 850mm)",
+      "page": 22
+    },
+    {
+      "id": "alt-054",
+      "code": "ALT-054",
+      "name": "Big Trophy Menara 4 Tiang Menjulang (H: 1100mm)",
+      "page": 22
+    },
+    {
+      "id": "alt-055",
+      "code": "ALT-055",
+      "name": "Big Trophy Mega Tower Raja Segala Piala (H: 1300mm)",
+      "page": 22
+    },
+    {
+      "id": "alt-056-p22",
+      "code": "ALT-056 (Big)",
+      "name": "Big Trophy Menara Bintang Bunga Emas (H: 1100mm)",
+      "page": 22
+    }
+  ],
+  "23": [
+    {
+      "id": "amt-5060-5066",
+      "code": "AMT-5060 s/d AMT-5066",
+      "name": "Trofi Akrilik Jernih Kristal (230mm - 340mm)",
+      "page": 23
+    },
+    {
+      "id": "amt-5001-5007",
+      "code": "AMT-5001 / 5005 / 5007",
+      "name": "Trofi Pasu Kristal Moden (210mm - 260mm)",
+      "page": 23
+    },
+    {
+      "id": "amt-5088-01",
+      "code": "AMT-5088-01",
+      "name": "Trofi Akrilik Menara Megah VIP (H: 425mm)",
+      "page": 23
+    },
+    {
+      "id": "amt-5087-01",
+      "code": "AMT-5087-01",
+      "name": "Trofi Akrilik Tiang Cawan Emas (H: 400mm)",
+      "page": 23
+    },
+    {
+      "id": "amt-5091-5093",
+      "code": "AMT-5091 / 5092 / 5093",
+      "name": "Trofi Cawan Sayap Emas Moden (H: 290mm)",
+      "page": 23
+    }
+  ],
+  "24": [
+    {
+      "id": "bx-012",
+      "code": "BX-012",
+      "name": "Kotak Kaca Berbingkai Kayu & Riben (120x180mm)",
+      "page": 24
+    },
+    {
+      "id": "bx-014",
+      "code": "BX-014",
+      "name": "Kotak Kaca Plak Meja Eksklusif (200x210mm)",
+      "page": 24
+    },
+    {
+      "id": "bx-017",
+      "code": "BX-017",
+      "name": "Kotak Kaca Vertikal Plat Emas (220x190mm)",
+      "page": 24
+    },
+    {
+      "id": "bx-015",
+      "code": "BX-015",
+      "name": "Cover Glass Box Vertikal Sederhana (Siri A/B/C)",
+      "page": 24
+    },
+    {
+      "id": "bx-016",
+      "code": "BX-016",
+      "name": "Cover Glass Box Slim Berdiri (Siri A/B/C)",
+      "page": 24
+    },
+    {
+      "id": "cs-014",
+      "code": "CS-014",
+      "name": "Plak Kristal Faceted Ice Flame (Crystal Flame)",
+      "page": 24
+    },
+    {
+      "id": "cs-015",
+      "code": "CS-015",
+      "name": "Plak Kristal Obsidian Hitam Bersudut (Black Peak Crystal)",
+      "page": 24
+    },
+    {
+      "id": "cs-016",
+      "code": "CS-016",
+      "name": "Plak Kristal Bentuk Daun Ombak (Teardrop Crystal)",
+      "page": 24
+    },
+    {
+      "id": "cs-017",
+      "code": "CS-017",
+      "name": "Plak Kristal Bintang Hitam Emas (Star Flame Crystal)",
+      "page": 24
+    },
+    {
+      "id": "cs-006",
+      "code": "CS-006",
+      "name": "Executive Crystal Pen Holder (H: 80mm x W: 50mm)",
+      "page": 24
+    },
+    {
+      "id": "cs-2033",
+      "code": "CS-2033",
+      "name": "Medal Kristal Bulat Beriben (Round Crystal Medal)",
+      "page": 24
+    }
+  ]
+}

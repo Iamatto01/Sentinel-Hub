@@ -459,17 +459,31 @@ function renderShopProducts() {
       ? `<span class="shop-tag">⭐ ${prod.badge}</span>` 
       : (prod.size ? `<span class="shop-tag">📐 ${prod.size}</span>` : '');
 
+    const imgSrc = `images/products/${prod.id}.jpg`;
+    const pageSrc = `images/pages/page-${prod.page}.jpeg`;
+
     return `
       <div class="shop-card" data-product-id="${prod.id}">
-        <div class="shop-card-badge-row">
-          <span class="shop-code">${prod.code}</span>
-          <span class="shop-page-tag">M/Surat ${prod.page}</span>
+        <div class="shop-card-img-wrap" data-id="${prod.id}" title="Klik untuk besarkan gambar produk & muka surat">
+          <img 
+            src="${imgSrc}" 
+            alt="${prod.name}" 
+            class="shop-card-img" 
+            loading="lazy" 
+            onerror="this.onerror=null; this.src='${pageSrc}';"
+          >
+          <div class="shop-img-overlay-bar">
+            <span class="shop-page-badge">M/S ${prod.page}</span>
+            <span class="shop-zoom-pill">🔍 Gambar</span>
+          </div>
         </div>
 
         <div class="shop-card-body">
+          <div class="shop-card-badge-row">
+            <span class="shop-code">${prod.code}</span>
+            ${badgeHtml}
+          </div>
           <h3 class="shop-title">${prod.name}</h3>
-          <p class="shop-desc">${prod.description || ''}</p>
-          ${badgeHtml}
         </div>
 
         <div class="shop-footer">
@@ -486,9 +500,21 @@ function renderShopProducts() {
     `;
   }).join('');
 
+  // Bind Click Handlers to Image Lightbox
+  container.querySelectorAll('.shop-card-img-wrap').forEach(wrap => {
+    wrap.addEventListener('click', () => {
+      const prodId = wrap.getAttribute('data-id');
+      const prod = CATALOG_PRODUCTS.find(p => p.id === prodId);
+      if (prod) {
+        openImageLightbox(prod);
+      }
+    });
+  });
+
   // Bind Click Handlers to Add to Cart
   container.querySelectorAll('.btn-add-shop-cart').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const prodId = btn.getAttribute('data-id');
       const prod = CATALOG_PRODUCTS.find(p => p.id === prodId);
       if (prod) {
@@ -513,6 +539,86 @@ function setupCatalogSearch() {
 }
 
 // ========================================================
+// IMAGE LIGHTBOX MODAL (VIEW PRODUCT & FULL PAGE)
+// ========================================================
+let currentLightboxProduct = null;
+let currentLightboxView = 'product'; // 'product' or 'page'
+
+function openImageLightbox(prod, viewMode = 'product') {
+  currentLightboxProduct = prod;
+  currentLightboxView = viewMode;
+
+  const modal = document.getElementById('imageLightboxModal');
+  const titleEl = document.getElementById('lightboxModalTitle');
+  const subEl = document.getElementById('lightboxModalSub');
+  const mainImg = document.getElementById('lightboxMainImg');
+
+  if (!modal || !mainImg) return;
+
+  if (titleEl) titleEl.textContent = `${prod.code} — ${prod.name}`;
+  if (subEl) subEl.textContent = `Katalog Muka Surat ${prod.page} | Kategori: ${prod.categoryName || 'Sentinel'}`;
+
+  updateLightboxImage();
+
+  modal.classList.add('active', 'show');
+}
+
+function updateLightboxImage() {
+  if (!currentLightboxProduct) return;
+  const prod = currentLightboxProduct;
+  const mainImg = document.getElementById('lightboxMainImg');
+  const btnProd = document.getElementById('btnLightboxViewProduct');
+  const btnPage = document.getElementById('btnLightboxViewPage');
+
+  const prodImg = `images/products/${prod.id}.jpg`;
+  const pageImg = `images/pages/page-${prod.page}.jpeg`;
+
+  if (currentLightboxView === 'product') {
+    mainImg.src = prodImg;
+    mainImg.onerror = () => { mainImg.src = pageImg; };
+    if (btnProd) btnProd.className = 'btn btn-sm btn-primary';
+    if (btnPage) btnPage.className = 'btn btn-sm btn-outline';
+  } else {
+    mainImg.src = pageImg;
+    if (btnProd) btnProd.className = 'btn btn-sm btn-outline';
+    if (btnPage) btnPage.className = 'btn btn-sm btn-primary';
+  }
+}
+
+function closeImageLightbox() {
+  const modal = document.getElementById('imageLightboxModal');
+  if (modal) {
+    modal.classList.remove('active', 'show');
+  }
+}
+
+function setupLightboxListeners() {
+  document.getElementById('btnCloseLightbox')?.addEventListener('click', closeImageLightbox);
+  document.getElementById('btnCloseLightboxFooter')?.addEventListener('click', closeImageLightbox);
+  document.getElementById('imageLightboxModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'imageLightboxModal') closeImageLightbox();
+  });
+
+  document.getElementById('btnLightboxViewProduct')?.addEventListener('click', () => {
+    currentLightboxView = 'product';
+    updateLightboxImage();
+  });
+
+  document.getElementById('btnLightboxViewPage')?.addEventListener('click', () => {
+    currentLightboxView = 'page';
+    updateLightboxImage();
+  });
+
+  document.getElementById('btnLightboxAddToCart')?.addEventListener('click', () => {
+    if (currentLightboxProduct) {
+      const prod = currentLightboxProduct;
+      closeImageLightbox();
+      openProductOptionsModal(prod);
+    }
+  });
+}
+
+// ========================================================
 // PRODUCT OPTIONS MODAL (VARIANTS / SIZES / QUANTITY)
 // ========================================================
 function openProductOptionsModal(prod) {
@@ -524,7 +630,21 @@ function openProductOptionsModal(prod) {
 
   titleEl.textContent = `${prod.code} - ${prod.name}`;
 
-  let optionsHtml = '';
+  const imgSrc = `images/products/${prod.id}.jpg`;
+  const pageSrc = `images/pages/page-${prod.page}.jpeg`;
+
+  let optionsHtml = `
+    <div class="modal-prod-preview-row">
+      <div class="modal-prod-thumb-wrap">
+        <img src="${imgSrc}" alt="${prod.name}" class="modal-prod-thumb" onerror="this.onerror=null; this.src='${pageSrc}';">
+      </div>
+      <div class="modal-prod-meta">
+        <div><span class="shop-code">${prod.code}</span> <span class="shop-page-tag" style="margin-left: 6px;">Muka Surat ${prod.page}</span></div>
+        <div style="font-size: 0.88rem; font-weight: 700; color: #1e293b; margin-top: 3px;">${prod.name}</div>
+        ${prod.size ? `<div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;">📐 Saiz: <strong>${prod.size}</strong></div>` : ''}
+      </div>
+    </div>
+  `;
 
   // 1. Acrylic Medal Tiered Explanation
   if (prod.isTiered && prod.priceTiers) {
@@ -1297,6 +1417,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupCustomerForm();
   setupCatalogSearch();
   setupModalListeners();
+  setupLightboxListeners();
   setupTransportAndServices();
   setupInvoiceActionButtons();
   setupWizardNav();

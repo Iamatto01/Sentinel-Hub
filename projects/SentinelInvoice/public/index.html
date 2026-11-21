@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sentinel Invoice | invoice.sentinelai.studio</title>
   <meta name="description" content="Automated Customer-Ready Quotation & Invoice Generator for Trophies & Medals">
-  <link rel="stylesheet" href="style.css?v=2.3">
+  <link rel="stylesheet" href="style.css?v=2.4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -486,8 +486,34 @@
     <span>✅</span> <span id="toastMsg">Item ditambah ke troli!</span>
   </div>
 
+  <!-- MODAL: Image Lightbox -->
+  <div class="modal-overlay" id="imageLightboxModal">
+    <div class="modal-card" style="max-width: 720px; width: 95%;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="lightboxModalTitle">Papar Produk</h3>
+          <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px;" id="lightboxModalSub">Katalog Rasmi Sentinel Invoice</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline modal-close-btn" id="btnCloseLightbox">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 1rem; text-align: center;">
+        <div style="display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 0.75rem;">
+          <button type="button" class="btn btn-sm btn-primary" id="btnLightboxViewProduct">🔍 Gambar Produk</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btnLightboxViewPage">📄 Muka Surat Penuh</button>
+        </div>
+        <div class="lightbox-img-stage" style="background: #0f172a; border-radius: 8px; padding: 0.75rem; min-height: 320px; max-height: 60vh; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+          <img id="lightboxMainImg" src="" alt="Paparan Produk" style="max-width: 100%; max-height: 55vh; object-fit: contain; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <button type="button" class="btn btn-outline modal-close-btn" id="btnCloseLightboxFooter">Tutup</button>
+        <button type="button" class="btn btn-success" id="btnLightboxAddToCart">🛒 Pilih & Masuk Troli</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts -->
-  <script type="module" src="catalog-data.js?v=2.3"></script>
-  <script type="module" src="app.js?v=2.3"></script>
+  <script type="module" src="catalog-data.js?v=2.4"></script>
+  <script type="module" src="app.js?v=2.4"></script>
 </body>
 </html>
