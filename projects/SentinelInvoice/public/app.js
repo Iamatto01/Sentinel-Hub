@@ -4,7 +4,7 @@ import {
   TRANSPORT_PRESETS,
   SERVICE_PRESETS,
   DEFAULT_BANK_INFO
-} from './catalog-data.js?v=2.3';
+} from './catalog-data.js?v=2.5';
 
 // Convert number to Ringgit Malaysia words in Malay
 function numberToMalayWords(amount) {
@@ -453,11 +453,39 @@ function renderShopProducts() {
       priceLabel = 'BERMULA DARI';
       const minTier = Math.min(...prod.priceTiers.map(t => t.price));
       priceDisplay = `RM ${minTier.toFixed(2)}`;
+    } else if (prod.variants && prod.variants.length > 0) {
+      const prices = prod.variants.map(v => v.price).filter(p => typeof p === 'number' && p > 0);
+      if (prices.length > 0) {
+        const minPrice = Math.min(...prices);
+        const maxPrice = Math.max(...prices);
+        if (minPrice !== maxPrice) {
+          priceLabel = 'BERMULA DARI';
+          priceDisplay = `RM ${minPrice.toFixed(2)}`;
+        } else {
+          priceDisplay = `RM ${minPrice.toFixed(2)}`;
+        }
+      }
+    } else if (prod.ribbonPricing) {
+      priceLabel = 'BERMULA DARI';
+      const prices = Object.values(prod.ribbonPricing);
+      priceDisplay = `RM ${Math.min(...prices).toFixed(2)}`;
     }
 
-    const badgeHtml = prod.badge 
-      ? `<span class="shop-tag">⭐ ${prod.badge}</span>` 
-      : (prod.size ? `<span class="shop-tag">📐 ${prod.size}</span>` : '');
+    let badges = [];
+    if (prod.badge) {
+      badges.push(`<span class="shop-tag">⭐ ${prod.badge}</span>`);
+    }
+    if (prod.variants && prod.variants.length > 0) {
+      const hasSizeABC = prod.variants.some(v => v.size);
+      badges.push(`<span class="shop-tag-size">📐 ${hasSizeABC ? 'Saiz A, B, C' : 'Pilihan Saiz/Tapak'}</span>`);
+    }
+    if (prod.colorOptions && prod.colorOptions.length > 0) {
+      const hasGSB = prod.colorOptions.some(c => c.toLowerCase().includes('emas') || c.toLowerCase().includes('gold'));
+      badges.push(`<span class="shop-tag-color">${hasGSB ? '🥇 Emas/Perak/Gangsa' : '🎨 Pilihan Warna'}</span>`);
+    } else if (prod.size && !prod.variants) {
+      badges.push(`<span class="shop-tag">📐 ${prod.size}</span>`);
+    }
+    const badgeHtml = badges.join('');
 
     const imgSrc = `images/products/${prod.id}.jpg`;
     const pageSrc = `images/pages/page-${prod.page}.jpeg`;
@@ -658,11 +686,44 @@ function openProductOptionsModal(prod) {
     `;
   }
 
-  // 2. Variants (Sizes A/B/C, Colors, or Sets)
-  if (prod.variants && prod.variants.length > 0) {
+  // 2. Color / Variety Selection (Emas, Perak, Gangsa / Merah, Biru / etc.)
+  if (prod.colorOptions && prod.colorOptions.length > 0) {
+    const isGSB = prod.colorOptions.some(c => c.toLowerCase().includes('emas') || c.toLowerCase().includes('gold'));
+    const colorLabel = isGSB ? '🥇 Pilihan Warna / Variasi (Emas / Perak / Gangsa):' : '🎨 Pilihan Warna / Corak:';
     optionsHtml += `
       <div class="form-group">
-        <label class="form-label">Pilihan Saiz / Ketinggian / Varian:</label>
+        <label class="form-label">${colorLabel}</label>
+        <select id="modalColorSelect" class="form-select">
+          ${prod.colorOptions.map(c => `<option value="${c}">${c}</option>`).join('')}
+        </select>
+        <div style="font-size: 0.72rem; color: #16a34a; font-weight: 600; margin-top: 3px;">✓ Harga adalah sama untuk semua pilihan warna / kedudukan.</div>
+      </div>
+    `;
+  }
+
+  // 3. Ribbon Selection (Normal vs Colourful)
+  if (prod.ribbonPricing) {
+    optionsHtml += `
+      <div class="form-group">
+        <label class="form-label">🎗️ Pilihan Jenis Reben (Ribbon):</label>
+        <select id="modalRibbonSelect" class="form-select">
+          ${Object.entries(prod.ribbonPricing).map(([rName, rPrice]) => `
+            <option value="${rName}" data-price="${rPrice}">
+              ${rName} (RM ${rPrice.toFixed(2)})
+            </option>
+          `).join('')}
+        </select>
+      </div>
+    `;
+  }
+
+  // 4. Variants (Sizes A/B/C, Heights, or Base options)
+  if (prod.variants && prod.variants.length > 0) {
+    const hasSizeABC = prod.variants.some(v => v.size);
+    const variantLabel = hasSizeABC ? '📐 Pilihan Saiz & Ketinggian (Size A / B / C):' : '📐 Pilihan Saiz / Tapak / Varian:';
+    optionsHtml += `
+      <div class="form-group">
+        <label class="form-label">${variantLabel}</label>
         <select id="modalVariantSelect" class="form-select">
           ${prod.variants.map((v, idx) => `
             <option value="${idx}" data-price="${v.price || prod.defaultPrice}">
@@ -674,7 +735,7 @@ function openProductOptionsModal(prod) {
     `;
   }
 
-  // 3. Lanyard / Ribbon selection
+  // 5. Lanyard selection
   if (prod.lanyardOptions && prod.lanyardOptions.length > 0) {
     optionsHtml += `
       <div class="form-group">
@@ -686,7 +747,7 @@ function openProductOptionsModal(prod) {
     `;
   }
 
-  // 4. Themes (Sukan, Akademik, etc.)
+  // 6. Themes (Sukan, Akademik, etc.)
   if (prod.themes && prod.themes.length > 0) {
     optionsHtml += `
       <div class="form-group">
@@ -699,7 +760,7 @@ function openProductOptionsModal(prod) {
     `;
   }
 
-  // 5. Quantity and Live Calculated Unit Price
+  // 7. Quantity and Live Calculated Unit Price
   const defaultQty = (prod.isTiered && prod.priceTiers) ? 100 : 1;
   optionsHtml += `
     <div class="grid-2">
@@ -724,28 +785,40 @@ function openProductOptionsModal(prod) {
   bodyEl.innerHTML = optionsHtml;
   modal.classList.add('show', 'active');
 
-  // Reactivity in modal: changing qty or variant updates live price
+  // Reactivity in modal: changing qty, variant or ribbon updates live price
   const qtyInput = document.getElementById('modalQtyInput');
   const variantSelect = document.getElementById('modalVariantSelect');
+  const ribbonSelect = document.getElementById('modalRibbonSelect');
   const livePriceDisplay = document.getElementById('modalCalculatedPriceDisplay');
 
   function updateLivePrice() {
-    const qty = parseInt(qtyInput?.value || '1', 10);
+    const qty = Math.max(1, parseInt(qtyInput?.value || '1', 10));
     let basePrice = prod.defaultPrice;
     if (variantSelect) {
       const selectedOpt = variantSelect.options[variantSelect.selectedIndex];
       if (selectedOpt && selectedOpt.dataset.price) {
         basePrice = parseFloat(selectedOpt.dataset.price);
       }
+    } else if (ribbonSelect) {
+      const selectedOpt = ribbonSelect.options[ribbonSelect.selectedIndex];
+      if (selectedOpt && selectedOpt.dataset.price) {
+        basePrice = parseFloat(selectedOpt.dataset.price);
+      }
     }
     const unitPrice = calculateUnitPrice(prod, qty, basePrice);
+    const subtotal = unitPrice * qty;
     if (livePriceDisplay) {
-      livePriceDisplay.textContent = `RM ${unitPrice.toFixed(2)}`;
+      livePriceDisplay.innerHTML = `
+        <span style="font-size: 1.25rem; font-weight: 900; color: #b45309;">RM ${unitPrice.toFixed(2)}</span>
+        <span style="font-size: 0.85rem; color: #64748b; font-weight: 600; margin-left: 8px;">(Subtotal: RM ${subtotal.toFixed(2)})</span>
+      `;
     }
   }
 
   qtyInput?.addEventListener('input', updateLivePrice);
   variantSelect?.addEventListener('change', updateLivePrice);
+  ribbonSelect?.addEventListener('change', updateLivePrice);
+  updateLivePrice();
 }
 
 function calculateUnitPrice(prod, qty, basePrice = null) {
@@ -782,10 +855,26 @@ function setupModalListeners() {
     const qty = Math.max(1, parseInt(qtyInput?.value || '1', 10));
 
     let specParts = [];
-
-    // Variant
-    const variantSelect = document.getElementById('modalVariantSelect');
     let basePrice = prod.defaultPrice;
+
+    // Color
+    const colorSelect = document.getElementById('modalColorSelect');
+    if (colorSelect && colorSelect.value) {
+      specParts.push(`Warna: ${colorSelect.value}`);
+    }
+
+    // Ribbon
+    const ribbonSelect = document.getElementById('modalRibbonSelect');
+    if (ribbonSelect) {
+      specParts.push(ribbonSelect.value);
+      const selectedOpt = ribbonSelect.options[ribbonSelect.selectedIndex];
+      if (selectedOpt && selectedOpt.dataset.price) {
+        basePrice = parseFloat(selectedOpt.dataset.price);
+      }
+    }
+
+    // Variant / Size
+    const variantSelect = document.getElementById('modalVariantSelect');
     if (variantSelect) {
       const selectedOpt = variantSelect.options[variantSelect.selectedIndex];
       specParts.push(selectedOpt.text.replace(/\(RM.*?\)/, '').trim());
