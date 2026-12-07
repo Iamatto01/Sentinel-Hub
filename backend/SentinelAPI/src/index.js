@@ -172,6 +172,186 @@ app.get('/api/stats/public', async (req, res) => {
   }
 });
 
+// Customer Lookup for Web Topup & Quota Check
+app.post('/api/customer/lookup', async (req, res) => {
+  try {
+    const rawQuery = String(req.body?.query || '').trim();
+    if (!rawQuery || rawQuery.length < 2) {
+      return res.status(400).json({ success: false, error: 'Please enter a valid #Hashtag, name, or Quota Token.' });
+    }
+
+    // 1. Check if input is a BandelBanget quota URL or 64-char hex secretToken
+    const urlMatch = rawQuery.match(/\/public\/quota\/([a-f0-9]{32,128})/i);
+    const tokenCandidate = urlMatch ? urlMatch[1] : (/^[a-f0-9]{48,128}$/i.test(rawQuery) ? rawQuery : null);
+
+    if (tokenCandidate) {
+      try {
+        const qRes = await axios.get(`https://bandelbanget.xyz/api/public/quota/${encodeURIComponent(tokenCandidate)}`, { timeout: 10000 });
+        const q = qRes.data || {};
+        const maxTokens = Number(q.maxTokens || q.quota || 0);
+        const usedTokens = Number(q.usedTokens || q.usage?.totalTokens || q.usage?.total_tokens || 0);
+        const remainingTokens = q.remainingTokens !== undefined ? Number(q.remainingTokens) : Math.max(0, maxTokens - usedTokens);
+        return res.json({
+          success: true,
+          customer: {
+            id: q.id || null,
+            name: q.name || 'Customer',
+            hashtag: q.hashtag || (q.name ? `#${q.name}` : '-'),
+            status: q.status || 'active',
+            maxTokens,
+            usedTokens,
+            remainingTokens,
+            usagePercent: maxTokens > 0 ? Number(((usedTokens / maxTokens) * 100).toFixed(2)) : 0,
+            validDays: q.validDays || 28,
+            expiresAt: q.expiresAt || null,
+            dashboardUrl: `https://bandelbanget.xyz/public/quota/${tokenCandidate}`,
+            hasDirectAutoTopup: true
+          }
+        });
+      } catch (tokenErr) {
+        // Fall through to reseller key search if token lookup fails
+      }
+    }
+
+    // 2. Search via BandelBanget Reseller API by #Hashtag or Name
+    const cleanSearch = rawQuery.replace(/^#/, '').trim();
+    const listRes = await bandelbanget.getCustomerKeys({ search: cleanSearch, limit: 10 });
+    const items = Array.isArray(listRes?.data) ? listRes.data : [];
+
+    if (items.length === 0) {
+      return res.status(404).json({
+        success: false,
+        error: 'Customer key not found. Check your #Hashtag (e.g. #KenangaHijau2) or Quota Token.'
+      });
+    }
+
+    const exact = items.find(k =>
+      (k.hashtag || '').toLowerCase() === `#${cleanSearch.toLowerCase()}` ||
+      (k.name || '').toLowerCase() === cleanSearch.toLowerCase()
+    );
+    const match = exact || (items.length === 1 ? items[0] : null);
+
+    if (!match) {
+      return res.status(404).json({
+        success: false,
+        error: `Multiple matches found (${items.length}). Please enter the exact #Hashtag.`
+      });
+    }
+
+    return res.json({
+      success: true,
+      customer: {
+        id: match.id,
+        name: match.name,
+        hashtag: match.hashtag,
+        status: match.status || 'active',
+        maxTokens: match.maxTokens || 0,
+        usedTokens: match.usedTokens || 0,
+        remainingTokens: match.remainingTokens || 0,
+        usagePercent: match.usagePercent || 0,
+        validDays: match.validDays || 28,
+        expiresAt: match.expiresAt || null,
+        dashboardUrl: null,
+        hasDirectAutoTopup: false
+      }
+    });
+  } catch (err) {
+    console.error('[Customer Lookup Error]:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Web Topup Order: Create topup order for an existing customer key
+app.post('/api/order/topup', async (req, res) => {
+  try {
+    const { targetKeyId, hashtag, packageId, customerContact } = req.body || {};
+    if (!packageId) {
+      return res.status(400).json({ success: false, error: 'Please select a topup package.' });
+    }
+    const pkg = db.getPackageById(packageId);
+    if (!pkg) {
+      return res.status(404).json({ success: false, error: 'Package not found.' });
+    }
+
+    let resolvedKeyId = targetKeyId ? parseInt(targetKeyId, 10) : null;
+    let resolvedHashtag = hashtag ? String(hashtag).trim() : '';
+
+    if (!resolvedKeyId && resolvedHashtag) {
+      const clean = resolvedHashtag.replace(/^#/, '').trim();
+      const listRes = await bandelbanget.getCustomerKeys({ search: clean, limit: 5 });
+      const items = Array.isArray(listRes?.data) ? listRes.data : [];
+      const found = items.find(k => (k.hashtag || '').toLowerCase() === `#${clean.toLowerCase()}` || (k.name || '').toLowerCase() === clean.toLowerCase()) || items[0];
+      if (found) {
+        resolvedKeyId = found.id;
+        resolvedHashtag = found.hashtag;
+      }
+    }
+
+    if (!resolvedKeyId) {
+      return res.status(400).json({ success: false, error: 'Valid customer key ID or #Hashtag is required.' });
+    }
+
+    const paymentData = await paymentService.createPaymentOrder({
+      userId: Math.floor(100000 + Math.random() * 900000),
+      userName: `${resolvedHashtag || 'Customer'}${customerContact ? ` (${customerContact})` : ''}`,
+      packageItem: pkg,
+      type: 'topup',
+      targetKeyId: resolvedKeyId,
+      targetKeyToken: resolvedHashtag
+    });
+
+    // Notify Admin Telegram with 1-click Approve button (auto-topups BandelBanget!)
+    if (bot && process.env.ADMIN_TELEGRAM_ID) {
+      try {
+        await bot.telegram.sendMessage(
+          process.env.ADMIN_TELEGRAM_ID,
+          `🔄 *WEB TOPUP REQUEST!*\n\n` +
+          `🏷️ *Key:* \`${resolvedHashtag || resolvedKeyId}\`\n` +
+          `📦 *Pakej:* ${pkg.name}\n` +
+          `💰 *Jumlah:* *RM ${(paymentData.amountPaid || paymentData.basePrice).toFixed(2)}*\n` +
+          `👤 *Kontak:* ${customerContact || '-'}\n` +
+          `🔖 *No. Pesanan:* \`${paymentData.orderRef}\`\n\n` +
+          `Tekan butang di bawah selepas bayaran diterima untuk auto-topup BandelBanget:`,
+          {
+            parse_mode: 'Markdown',
+            reply_markup: {
+              inline_keyboard: [
+                [{ text: '✅ Sahkan & Auto-Topup', callback_data: `approve_${paymentData.orderRef}` }],
+                [{ text: '❌ Tolak Pesanan', callback_data: `reject_${paymentData.orderRef}` }]
+              ]
+            }
+          }
+        );
+      } catch (tgErr) {
+        console.warn('[Telegram Topup Notify Warning]:', tgErr.message);
+      }
+    }
+
+    res.json({
+      success: true,
+      order: {
+        orderRef: paymentData.orderRef,
+        type: 'topup',
+        hashtag: resolvedHashtag,
+        amountPaid: paymentData.amountPaid,
+        basePrice: paymentData.basePrice,
+        packageName: pkg.name,
+        tokens: pkg.tokens,
+        validDays: pkg.valid_days,
+        bankName: paymentData.bankName,
+        accountNo: paymentData.accountNo,
+        accountName: paymentData.accountName,
+        qrImageUrl: paymentData.qrImageUrl,
+        toyyibpayUrl: paymentData.toyyibpayUrl,
+        paymentMethod: paymentData.paymentMethod
+      }
+    });
+  } catch (err) {
+    console.error('[Create Topup Order Error]:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Web Automated Checkout: Create Order
 app.post('/api/order/create', async (req, res) => {
   try {

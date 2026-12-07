@@ -252,16 +252,18 @@ function registerAdminHandlers(bot) {
         console.error(`[Admin Approve] Gagal hantar Mesej ke Customer (${order.user_id}):`, custErr.message);
       }
 
-      // Kemaskini mesej di chat Admin
-      await ctx.editMessageCaption(
-        `✅ *PESANAN #${orderRef} DILULUSKAN*\n\n` +
+      // Kemaskini mesej di chat Admin (sokong mesej foto & mesej teks dari web)
+      const approvedText = `✅ *PESANAN #${orderRef} DILULUSKAN*\n\n` +
         `👤 *Pembeli:* ${order.user_name} (\`${order.user_id}\`)\n` +
         `📦 *Item:* ${order.package_name}\n` +
         `💰 *Bayaran:* RM ${(order.amount_paid || order.price_myr).toFixed(2)}\n` +
         `🔑 *Key:* \`${generatedKey}\`\n` +
-        `⚡ *Baki Kuota Reseller Terkini:* \`${(result.remainingQuota || 0).toLocaleString()} Tokens\``,
-        { parse_mode: 'Markdown' }
-      );
+        `⚡ *Baki Kuota Reseller Terkini:* \`${(result.remainingQuota || 0).toLocaleString()} Tokens\``;
+      if (ctx.callbackQuery?.message?.caption !== undefined) {
+        await ctx.editMessageCaption(approvedText, { parse_mode: 'Markdown' });
+      } else {
+        await ctx.editMessageText(approvedText, { parse_mode: 'Markdown' });
+      }
 
     } catch (err) {
       console.error('[Admin Approve Error]:', err);
@@ -291,13 +293,15 @@ function registerAdminHandlers(bot) {
       console.error(`[Admin Reject] Gagal hantar ke customer:`, custErr.message);
     }
 
-    await ctx.editMessageCaption(
-      `❌ *PESANAN #${orderRef} TELAH DITOLAK*\n\n` +
+    const rejectedText = `❌ *PESANAN #${orderRef} TELAH DITOLAK*\n\n` +
       `👤 *Pembeli:* ${order.user_name} (\`${order.user_id}\`)\n` +
       `📦 *Item:* ${order.package_name}\n` +
-      `💰 *Bayaran:* RM ${(order.amount_paid || order.price_myr).toFixed(2)}`,
-      { parse_mode: 'Markdown' }
-    );
+      `💰 *Bayaran:* RM ${(order.amount_paid || order.price_myr).toFixed(2)}`;
+    if (ctx.callbackQuery?.message?.caption !== undefined) {
+      await ctx.editMessageCaption(rejectedText, { parse_mode: 'Markdown' });
+    } else {
+      await ctx.editMessageText(rejectedText, { parse_mode: 'Markdown' });
+    }
   });
 }
 
