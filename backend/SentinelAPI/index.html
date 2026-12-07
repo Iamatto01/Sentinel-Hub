@@ -115,8 +115,11 @@
           <span id="baseUrlCopyLabel" class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] text-slate-300">Copy</span>
         </button>
         <a href="#pricing" onclick="switchActionTab('buy')" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-display font-bold text-sm transition-all">
-          <span>Buy / Topup</span>
+          <span>Plans &amp; Topup</span>
           <span class="material-symbols-outlined text-[16px]">arrow_downward</span>
+        </a>
+        <a href="https://bandelbanget.xyz/order/fahc43v8" target="_blank" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm transition-all">
+          <span>Instant Buy (QRIS / USDT) &nearr;</span>
         </a>
         <button onclick="openDocsModal('vscode')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-display text-sm transition-all">
           <span class="material-symbols-outlined text-[16px] text-cyan-400">code</span>
@@ -210,9 +213,11 @@
               </div>
             </div>
 
-            <!-- Topup Packages for this Key -->
+            <!-- Topup Packages / Direct Auto-Topup Info -->
             <div>
-              <h3 class="font-display text-sm font-bold text-white mb-3">Select Topup Package (MYR)</h3>
+              <p class="text-xs text-slate-400 mb-3">
+                For instant QRIS / USDT auto-topup without waiting, enter your full <code class="text-cyan-300">bandelbanget.xyz/public/quota/...</code> link above. Or select a MYR topup below:
+              </p>
               <div id="topupPackagesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                 <!-- Rendered by JS -->
               </div>
@@ -387,6 +392,7 @@
   </div>
 
   <script>
+    const DIRECT_ORDER_URL = 'https://bandelbanget.xyz/order/fahc43v8';
     const WA_NUMBER = '601159140306';
     let allPackages = [];
     let allModels = [];
@@ -469,9 +475,9 @@
               </div>
               <p class="font-mono text-[11px] text-slate-400 mb-4">${pkg.valid_days} Days Validity</p>
             </div>
-            <button onclick="openOrderModal('new', ${pkg.id})" class="w-full py-2 rounded-xl ${isPopular ? 'bg-cyan-400 hover:bg-cyan-300 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-white'} font-display font-bold text-xs transition-all">
-              Select Plan
-            </button>
+            <a href="https://bandelbanget.xyz/order/fahc43v8" target="_blank" class="block w-full py-2 rounded-xl text-center ${isPopular ? 'bg-cyan-400 hover:bg-cyan-300 text-slate-950' : 'bg-white/10 hover:bg-white/20 text-white'} font-display font-bold text-xs transition-all">
+              Buy Now &nearr;
+            </a>
           </div>
         `;
       }).join('');
