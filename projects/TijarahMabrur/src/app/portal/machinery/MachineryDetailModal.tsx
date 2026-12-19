@@ -284,15 +284,15 @@ export function MachineryDetailModal({
                 [
                   ['CF', 'Design / CF approval'],
                   ['DRAWING', 'Design drawing'],
-                  ['NDT', 'HT / NDT certificate'],
-                  ['OTHER', 'OEM documents'],
+                  ['INSPECTION_REPORT', 'HT / Inspection cert'],
+                  ['MANUAL', 'OEM documents'],
                 ] as const
               ).map(([kind, label]) => {
                 const doc = machine.documents.find((d) => d.kind === kind);
                 return doc ? (
                   <a
                     key={kind}
-                    href={doc.fileUrl}
+                    href={doc.downloadUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={{
@@ -365,7 +365,9 @@ export function MachineryDetailModal({
             </div>
             <div style={{ display: 'grid', gap: 8 }}>
               <a
-                href="/portal/reports"
+                href={machine.documents.find((d) => d.kind === 'SERVICE_REPORT')?.downloadUrl || '/portal/reports'}
+                target={machine.documents.find((d) => d.kind === 'SERVICE_REPORT') ? '_blank' : undefined}
+                rel="noopener noreferrer"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -386,8 +388,8 @@ export function MachineryDetailModal({
                 <span>Service report</span>
               </a>
               <a
-                href={machine.documents.find((d) => d.kind === 'NDT')?.fileUrl || '/portal/reports'}
-                target={machine.documents.find((d) => d.kind === 'NDT') ? '_blank' : undefined}
+                href={machine.documents.find((d) => d.kind === 'INSPECTION_REPORT')?.downloadUrl || '/portal/reports'}
+                target={machine.documents.find((d) => d.kind === 'INSPECTION_REPORT') ? '_blank' : undefined}
                 rel="noopener noreferrer"
                 style={{
                   display: 'inline-flex',
@@ -438,12 +440,12 @@ export function MachineryDetailModal({
               <div><strong>Set pressure:</strong> {machine.capacityOrPressure ?? '—'}</div>
               <div>
                 <strong>Calibrated date:</strong>{' '}
-                {machine.documents.find((d) => d.kind === 'SV_CAL')?.issuedDate ?? '—'}
+                {machine.documents.find((d) => d.kind === 'CALIBRATION_CERT')?.issuedDate ?? '—'}
               </div>
             </div>
             <a
-              href={machine.documents.find((d) => d.kind === 'SV_CAL')?.fileUrl || '/portal/calibration'}
-              target={machine.documents.find((d) => d.kind === 'SV_CAL') ? '_blank' : undefined}
+              href={machine.documents.find((d) => d.kind === 'CALIBRATION_CERT')?.downloadUrl || '/portal/calibration'}
+              target={machine.documents.find((d) => d.kind === 'CALIBRATION_CERT') ? '_blank' : undefined}
               rel="noopener noreferrer"
               style={{
                 display: 'inline-flex',
@@ -493,12 +495,12 @@ export function MachineryDetailModal({
               <div><strong>Range / Type:</strong> {machine.model ?? '—'}</div>
               <div>
                 <strong>Calibrated date:</strong>{' '}
-                {machine.documents.find((d) => d.kind === 'PG_CAL')?.issuedDate ?? '—'}
+                {machine.documents.find((d) => d.kind === 'CALIBRATION_CERT')?.issuedDate ?? '—'}
               </div>
             </div>
             <a
-              href={machine.documents.find((d) => d.kind === 'PG_CAL')?.fileUrl || '/portal/calibration'}
-              target={machine.documents.find((d) => d.kind === 'PG_CAL') ? '_blank' : undefined}
+              href={machine.documents.find((d) => d.kind === 'CALIBRATION_CERT')?.downloadUrl || '/portal/calibration'}
+              target={machine.documents.find((d) => d.kind === 'CALIBRATION_CERT') ? '_blank' : undefined}
               rel="noopener noreferrer"
               style={{
                 display: 'inline-flex',
