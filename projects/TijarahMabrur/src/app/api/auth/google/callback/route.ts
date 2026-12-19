@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { writeAuditLog } from '@/lib/audit';
 import { createSession, hashPassword, setSessionCookie } from '@/lib/auth';
-import { prisma } from '@/lib/db';
+import { prisma, withTenantContext } from '@/lib/db';
 import { getClientIp, getPublicOrigin } from '@/lib/request-helpers';
 
 export async function GET(req: NextRequest) {
@@ -85,7 +85,7 @@ export async function GET(req: NextRequest) {
   if (!user) {
     isNewUser = true;
     const passwordHash = await hashPassword(crypto.randomBytes(32).toString('hex'));
-    const created = await prisma.$transaction(async (tx) => {
+    const created = await withTenantContext({ isStaff: true, orgId: null }, async (tx) => {
       const org = await tx.organisation.create({
         data: {
           name: `${fullName}'s Organisation`,
@@ -125,17 +125,19 @@ export async function GET(req: NextRequest) {
     }
 
     if (user.staffRole === 'NONE' && user.memberships.length === 0) {
-      const org = await prisma.organisation.create({
-        data: {
-          name: `${user.fullName}'s Organisation`,
-          contractStatus: 'ACTIVE',
-          sites: { create: { name: 'Main Site' } },
-          memberships: {
-            create: { userId: user.id, role: 'CLIENT_ADMIN' },
+      const org = await withTenantContext({ isStaff: true, orgId: null }, (tx) =>
+        tx.organisation.create({
+          data: {
+            name: `${user.fullName}'s Organisation`,
+            contractStatus: 'ACTIVE',
+            sites: { create: { name: 'Main Site' } },
+            memberships: {
+              create: { userId: user.id, role: 'CLIENT_ADMIN' },
+            },
           },
-        },
-        select: { id: true },
-      });
+          select: { id: true },
+        })
+      );
       activeOrgId = org.id;
     } else {
       activeOrgId = user.memberships[0]?.orgId ?? null;

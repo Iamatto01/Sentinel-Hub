@@ -7,7 +7,7 @@ import {
   hashPassword,
   setSessionCookie,
 } from '@/lib/auth';
-import { prisma } from '@/lib/db';
+import { prisma, withTenantContext } from '@/lib/db';
 import { getClientIp } from '@/lib/request-helpers';
 
 const registerSchema = z.object({
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
-  const { user, orgId } = await prisma.$transaction(async (tx) => {
+  const { user, orgId } = await withTenantContext({ isStaff: true, orgId: null }, async (tx) => {
     const createdOrg = await tx.organisation.create({
       data: {
         name: `${parsed.data.fullName}'s Organisation`,

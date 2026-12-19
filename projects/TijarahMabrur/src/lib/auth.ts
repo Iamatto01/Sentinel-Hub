@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import type { ClientRole, StaffRole } from '@prisma/client';
-import { prisma } from './db';
+import { prisma, withTenantContext } from './db';
 import {
   generateSessionToken,
   hashSessionToken,
@@ -128,17 +128,19 @@ export async function getSessionFromCookie(): Promise<AuthenticatedSession | nul
   }));
 
   if (row.user.staffRole === 'NONE' && memberships.length === 0) {
-    const org = await prisma.organisation.create({
-      data: {
-        name: `${row.user.fullName}'s Organisation`,
-        contractStatus: 'ACTIVE',
-        sites: { create: { name: 'Main Site' } },
-        memberships: {
-          create: { userId: row.user.id, role: 'CLIENT_ADMIN' },
+    const org = await withTenantContext({ isStaff: true, orgId: null }, (tx) =>
+      tx.organisation.create({
+        data: {
+          name: `${row.user.fullName}'s Organisation`,
+          contractStatus: 'ACTIVE',
+          sites: { create: { name: 'Main Site' } },
+          memberships: {
+            create: { userId: row.user.id, role: 'CLIENT_ADMIN' },
+          },
         },
-      },
-      select: { id: true, name: true },
-    });
+        select: { id: true, name: true },
+      })
+    );
     activeOrgId = org.id;
     memberships = [{ orgId: org.id, orgName: org.name, role: 'CLIENT_ADMIN' }];
     await prisma.session
