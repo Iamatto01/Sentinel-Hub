@@ -10,6 +10,22 @@ export function getClientIp(req: NextRequest): string | null {
   return req.headers.get('x-real-ip');
 }
 
+export function getPublicOrigin(req: NextRequest): string {
+  const configured = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL;
+  if (configured) return configured.replace(/\/+$/, '');
+
+  const fwdHost = req.headers.get('x-forwarded-host')?.split(',')[0].trim();
+  const host = fwdHost || req.headers.get('host')?.trim();
+  if (host) {
+    const fwdProto = req.headers.get('x-forwarded-proto')?.split(',')[0].trim();
+    const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(host);
+    const proto = fwdProto || (isLocal ? 'http' : 'https');
+    return `${proto}://${host}`;
+  }
+
+  return req.nextUrl.origin;
+}
+
 export async function parseFieldsAndFiles(req: NextRequest): Promise<{
   fields: Record<string, unknown>;
   files: Record<string, File>;

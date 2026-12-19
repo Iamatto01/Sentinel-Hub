@@ -3,13 +3,14 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { writeAuditLog } from '@/lib/audit';
 import { createSession, hashPassword, setSessionCookie } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { getClientIp } from '@/lib/request-helpers';
+import { getClientIp, getPublicOrigin } from '@/lib/request-helpers';
 
 export async function GET(req: NextRequest) {
+  const origin = getPublicOrigin(req);
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   if (!clientId || !clientSecret) {
-    return NextResponse.redirect(new URL('/login?error=google_not_configured', req.url));
+    return NextResponse.redirect(new URL('/login?error=google_not_configured', origin));
   }
 
   const code = req.nextUrl.searchParams.get('code');
@@ -17,10 +18,9 @@ export async function GET(req: NextRequest) {
   const expectedState = req.cookies.get('tm_oauth_state')?.value;
 
   if (!code || !state || !expectedState || state !== expectedState) {
-    return NextResponse.redirect(new URL('/login?error=google_state_invalid', req.url));
+    return NextResponse.redirect(new URL('/login?error=google_state_invalid', origin));
   }
 
-  const origin = req.nextUrl.origin;
   const redirectUri = `${origin}/api/auth/google/callback`;
 
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
@@ -36,12 +36,12 @@ export async function GET(req: NextRequest) {
   });
 
   if (!tokenRes.ok) {
-    return NextResponse.redirect(new URL('/login?error=google_token_failed', req.url));
+    return NextResponse.redirect(new URL('/login?error=google_token_failed', origin));
   }
 
   const tokenData = (await tokenRes.json()) as { access_token?: string };
   if (!tokenData.access_token) {
-    return NextResponse.redirect(new URL('/login?error=google_token_failed', req.url));
+    return NextResponse.redirect(new URL('/login?error=google_token_failed', origin));
   }
 
   const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
   });
 
   if (!profileRes.ok) {
-    return NextResponse.redirect(new URL('/login?error=google_profile_failed', req.url));
+    return NextResponse.redirect(new URL('/login?error=google_profile_failed', origin));
   }
 
   const profile = (await profileRes.json()) as {
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
   };
 
   if (!profile.email || profile.email_verified === false) {
-    return NextResponse.redirect(new URL('/login?error=google_email_unverified', req.url));
+    return NextResponse.redirect(new URL('/login?error=google_email_unverified', origin));
   }
 
   const email = profile.email.toLowerCase();
@@ -89,7 +89,7 @@ export async function GET(req: NextRequest) {
     });
   } else {
     if (!user.isActive) {
-      return NextResponse.redirect(new URL('/login?error=account_disabled', req.url));
+      return NextResponse.redirect(new URL('/login?error=account_disabled', origin));
     }
     await prisma.user.update({
       where: { id: user.id },
@@ -114,7 +114,7 @@ export async function GET(req: NextRequest) {
     after: { email: user.email, method: 'google_oauth' },
   });
 
-  const res = NextResponse.redirect(new URL('/portal', req.url));
+  const res = NextResponse.redirect(new URL('/portal', origin));
   res.cookies.delete('tm_oauth_state');
   return res;
 }
