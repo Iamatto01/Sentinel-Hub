@@ -1,0 +1,56 @@
+.portal-grid-wrapper .react-grid-item {
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.portal-grid-wrapper .react-grid-item.react-grid-placeholder {
+  background: rgba(23, 105, 255, 0.14);
+  border: 2px dashed #1769ff;
+  border-radius: 16px;
+  opacity: 1;
+}
+
+.portal-grid-wrapper.is-editing .react-grid-item > .react-resizable-handle {
+  width: 26px;
+  height: 26px;
+  right: 4px;
+  bottom: 4px;
+  cursor: se-resize;
+}
+
+.portal-grid-wrapper.is-editing .react-grid-item > .react-resizable-handle::after {
+  width: 12px;
+  height: 12px;
+  right: 5px;
+  bottom: 5px;
+  border-right: 3px solid #1769ff;
+  border-bottom: 3px solid #1769ff;
+}
+
+.portal-drag-handle {
+  cursor: grab;
+  user-select: none;
+}
+
+.portal-drag-handle:active {
+  cursor: grabbing;
+}
+
+/* Prevent horizontal clipping and letter-by-letter wrapping in portal tables */
+main {
+  min-width: 0;
+}
+
+main table {
+  width: 100%;
+}
+
+main table th,
+main table td {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* Allow dashboard grid cards to wrap cleanly without clipping */
+.portal-grid-wrapper .react-grid-item > div {
+  overflow: auto;
+}
