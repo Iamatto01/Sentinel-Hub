@@ -232,7 +232,7 @@ export function MachineryFormModal({
             </div>
           ) : null}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 14 }}>
             <div>
               <label htmlFor="mach-cat" style={labelStyle}>
                 Category *
@@ -286,7 +286,7 @@ export function MachineryFormModal({
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 14 }}>
             <div>
               <label htmlFor="mach-reg" style={labelStyle}>
                 {CATEGORY_LABELS[category].regLabel} *
@@ -316,7 +316,7 @@ export function MachineryFormModal({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 14 }}>
             <div>
               <div
                 style={{
@@ -383,7 +383,7 @@ export function MachineryFormModal({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 120px 1fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 12 }}>
             <div>
               <label htmlFor="mach-maker" style={labelStyle}>
                 Maker
