@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { prisma, withTenantContext } from '@/lib/db';
 import { AuthError, isStaffRole, requireAuth, resolveTenantContext } from '@/lib/rbac';
 import { parseFieldsAndFiles, saveUploadedFileObject } from '@/lib/request-helpers';
+import { signFileToken } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,6 +38,11 @@ export async function GET() {
       : null;
     const stored = (profileRow?.layoutJson ?? {}) as StoredOrgProfile;
 
+    const logoUrl =
+      stored.logoFileId && orgId
+        ? `/api/files/${stored.logoFileId}?token=${signFileToken({ fileId: stored.logoFileId, orgId, ttlSeconds: 3600 })}`
+        : null;
+
     return NextResponse.json({
       isStaff: staff,
       fullName: user?.fullName ?? session.user.fullName,
@@ -46,7 +52,7 @@ export async function GET() {
       companyName: org?.name ?? '',
       ssmNo: org?.ssmNo ?? '',
       address: org?.address ?? '',
-      logoUrl: stored.logoUrl ?? null,
+      logoUrl,
       completed: Boolean(stored.completedAt) || staff,
     });
   } catch (err) {
@@ -134,6 +140,11 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    const signedLogoUrl =
+      logoFileId && orgId
+        ? `/api/files/${logoFileId}?token=${signFileToken({ fileId: logoFileId, orgId, ttlSeconds: 3600 })}`
+        : null;
+
     return NextResponse.json({
       ok: true,
       fullName,
@@ -141,7 +152,7 @@ export async function POST(req: NextRequest) {
       ssmNo,
       phone,
       address,
-      logoUrl,
+      logoUrl: signedLogoUrl,
       completed: true,
     });
   } catch (err) {
