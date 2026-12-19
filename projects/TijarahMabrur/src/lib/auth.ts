@@ -120,20 +120,47 @@ export async function getSessionFromCookie(): Promise<AuthenticatedSession | nul
       .catch(() => undefined);
   }
 
+  let activeOrgId = row.activeOrgId;
+  let memberships = row.user.memberships.map((m) => ({
+    orgId: m.orgId,
+    orgName: m.organisation.name,
+    role: m.role,
+  }));
+
+  if (row.user.staffRole === 'NONE' && memberships.length === 0) {
+    const org = await prisma.organisation.create({
+      data: {
+        name: `${row.user.fullName}'s Organisation`,
+        contractStatus: 'ACTIVE',
+        sites: { create: { name: 'Main Site' } },
+        memberships: {
+          create: { userId: row.user.id, role: 'CLIENT_ADMIN' },
+        },
+      },
+      select: { id: true, name: true },
+    });
+    activeOrgId = org.id;
+    memberships = [{ orgId: org.id, orgName: org.name, role: 'CLIENT_ADMIN' }];
+    await prisma.session
+      .update({ where: { id: row.id }, data: { activeOrgId: org.id } })
+      .catch(() => undefined);
+  } else if (row.user.staffRole === 'NONE' && !activeOrgId && memberships.length > 0) {
+    activeOrgId = memberships[0].orgId;
+    await prisma.session
+      .update({ where: { id: row.id }, data: { activeOrgId } })
+      .catch(() => undefined);
+  }
+
   return {
     sessionId: row.id,
-    activeOrgId: row.activeOrgId,
+    activeOrgId,
     expiresAt: row.expiresAt,
     user: {
       id: row.user.id,
       email: row.user.email,
       fullName: row.user.fullName,
       staffRole: row.user.staffRole,
-      memberships: row.user.memberships.map((m) => ({
-        orgId: m.orgId,
-        orgName: m.organisation.name,
-        role: m.role,
-      })),
+      memberships,
     },
   };
 }
