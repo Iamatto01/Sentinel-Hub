@@ -29,25 +29,29 @@ export function getPublicOrigin(req: NextRequest): string {
 export async function parseFieldsAndFiles(req: NextRequest): Promise<{
   fields: Record<string, unknown>;
   files: Record<string, File>;
+  fileLists: Record<string, File[]>;
 }> {
   const contentType = req.headers.get('content-type') || '';
   if (contentType.includes('multipart/form-data')) {
     const formData = await req.formData();
     const fields: Record<string, unknown> = {};
     const files: Record<string, File> = {};
+    const fileLists: Record<string, File[]> = {};
 
     for (const [key, value] of formData.entries()) {
       if (typeof value === 'string') {
         fields[key] = value;
       } else if (value instanceof File && value.size > 0) {
         files[key] = value;
+        if (!fileLists[key]) fileLists[key] = [];
+        fileLists[key].push(value);
       }
     }
-    return { fields, files };
+    return { fields, files, fileLists };
   }
 
   const json = (await req.json()) as Record<string, unknown>;
-  return { fields: json ?? {}, files: {} };
+  return { fields: json ?? {}, files: {}, fileLists: {} };
 }
 
 export async function saveUploadedFileObject(

@@ -12,6 +12,7 @@ import {
   MACHINE_DOC_KINDS,
   type MachineDocKindValue,
 } from '@/lib/machinery-validation';
+import { EXTRA_PHOTO_SLOTS, MULTI_DOC_SLOTS } from '@/lib/machinery-slots';
 import { AuthError, isStaffRole, requireAuth, resolveTenantContext } from '@/lib/rbac';
 import {
   getClientIp,
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
   try {
     const session = await requireAuth();
     const ip = getClientIp(req);
-    const { fields, files } = await parseFieldsAndFiles(req);
+    const { fields, files, fileLists } = await parseFieldsAndFiles(req);
 
     const parsed = createMachineSchema.safeParse(fields);
     if (!parsed.success) {
@@ -130,6 +131,49 @@ export async function POST(req: NextRequest) {
             uploadedById: session.user.id,
           },
         });
+      }
+
+      for (const slot of EXTRA_PHOTO_SLOTS) {
+        const extraPhoto = files[slot.key];
+        if (!extraPhoto) continue;
+        const saved = await saveUploadedFileObject(tx, {
+          orgId: targetOrgId,
+          file: extraPhoto,
+          uploadedById: session.user.id,
+          allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+        });
+        await tx.machineDocument.create({
+          data: {
+            orgId: targetOrgId,
+            machineId: machine.id,
+            kind: 'OTHER',
+            title: `${slot.tag} ${(extraPhoto.name || slot.label).slice(0, 140)}`,
+            fileId: saved.id,
+            uploadedById: session.user.id,
+          },
+        });
+      }
+
+      for (const slot of MULTI_DOC_SLOTS) {
+        const uploadedList = fileLists[slot.key] ?? [];
+        for (const file of uploadedList) {
+          const saved = await saveUploadedFileObject(tx, {
+            orgId: targetOrgId,
+            file,
+            uploadedById: session.user.id,
+          });
+          await tx.machineDocument.create({
+            data: {
+              orgId: targetOrgId,
+              machineId: machine.id,
+              kind: slot.kind,
+              title: `${slot.tag} ${(file.name || slot.label).slice(0, 140)}`,
+              expiryDate: slot.kind === 'CF' ? input.cfExpiryDate ?? null : null,
+              fileId: saved.id,
+              uploadedById: session.user.id,
+            },
+          });
+        }
       }
 
       return tx.machine.findUniqueOrThrow({

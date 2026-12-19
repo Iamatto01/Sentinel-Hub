@@ -7,6 +7,7 @@ import {
   type MachineWithRelations,
 } from '@/lib/machinery-service';
 import { updateMachineSchema } from '@/lib/machinery-validation';
+import { EXTRA_PHOTO_SLOTS, MULTI_DOC_SLOTS } from '@/lib/machinery-slots';
 import { AuthError, isStaffRole, requireAuth, resolveTenantContext } from '@/lib/rbac';
 import {
   canAdminOrgRecord,
@@ -59,7 +60,7 @@ export async function PATCH(
     const session = await requireAuth();
     const tenantCtx = resolveTenantContext(session);
     const ip = getClientIp(req);
-    const { fields, files } = await parseFieldsAndFiles(req);
+    const { fields, files, fileLists } = await parseFieldsAndFiles(req);
 
     const parsed = updateMachineSchema.safeParse(fields);
     if (!parsed.success) {
@@ -113,7 +114,7 @@ export async function PATCH(
         nextPhotoFileId = photoFile.id;
       }
 
-      const updated = await tx.machine.update({
+      await tx.machine.update({
         where: { id: existing.id },
         data: {
           siteId: nextSiteId,
@@ -131,6 +132,59 @@ export async function PATCH(
           photoFileId: nextPhotoFileId,
           notes: input.notes,
         },
+      });
+
+      for (const slot of EXTRA_PHOTO_SLOTS) {
+        const extraPhoto = files[slot.key];
+        if (!extraPhoto) continue;
+        const saved = await saveUploadedFileObject(tx, {
+          orgId: existing.orgId,
+          file: extraPhoto,
+          uploadedById: session.user.id,
+          allowedMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+        });
+        await tx.machineDocument.deleteMany({
+          where: {
+            machineId: existing.id,
+            kind: 'OTHER',
+            title: { startsWith: slot.tag },
+          },
+        });
+        await tx.machineDocument.create({
+          data: {
+            orgId: existing.orgId,
+            machineId: existing.id,
+            kind: 'OTHER',
+            title: `${slot.tag} ${(extraPhoto.name || slot.label).slice(0, 140)}`,
+            fileId: saved.id,
+            uploadedById: session.user.id,
+          },
+        });
+      }
+
+      for (const slot of MULTI_DOC_SLOTS) {
+        const uploadedList = fileLists[slot.key] ?? [];
+        for (const file of uploadedList) {
+          const saved = await saveUploadedFileObject(tx, {
+            orgId: existing.orgId,
+            file,
+            uploadedById: session.user.id,
+          });
+          await tx.machineDocument.create({
+            data: {
+              orgId: existing.orgId,
+              machineId: existing.id,
+              kind: slot.kind,
+              title: `${slot.tag} ${(file.name || slot.label).slice(0, 140)}`,
+              fileId: saved.id,
+              uploadedById: session.user.id,
+            },
+          });
+        }
+      }
+
+      const updated = await tx.machine.findUniqueOrThrow({
+        where: { id: existing.id },
         include: MACHINE_INCLUDE,
       });
 

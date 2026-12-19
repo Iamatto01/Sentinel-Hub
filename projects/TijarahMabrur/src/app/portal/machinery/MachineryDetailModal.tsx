@@ -9,6 +9,12 @@ import {
   type MachineDocKindValue,
   type SerializedMachine,
 } from '@/lib/machinery-validation';
+import {
+  findExtraPhoto,
+  findSlotDocuments,
+  MULTI_DOC_SLOTS,
+  stripSlotTag,
+} from '@/lib/machinery-slots';
 
 interface MachineryDetailModalProps {
   machine: SerializedMachine;
@@ -280,43 +286,79 @@ export function MachineryDetailModal({
             </div>
 
             <div style={{ display: 'grid', gap: 6 }}>
-              {(
-                [
-                  ['CF', 'Design / CF approval'],
-                  ['DRAWING', 'Design drawing'],
-                  ['INSPECTION_REPORT', 'HT / Inspection cert'],
-                  ['MANUAL', 'OEM documents'],
-                ] as const
-              ).map(([kind, label]) => {
-                const doc = machine.documents.find((d) => d.kind === kind);
-                return doc ? (
-                  <a
-                    key={kind}
-                    href={doc.downloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '6px 10px',
-                      borderRadius: 8,
-                      border: '1px solid #cbd5e1',
-                      background: '#ffffff',
-                      color: '#1769ff',
-                      fontSize: 12.5,
-                      fontWeight: 700,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    <span>{label}</span>
-                    <ExternalLink size={13} />
-                  </a>
-                ) : (
+              {MULTI_DOC_SLOTS.slice(0, 4).map((slot) => {
+                const docs = findSlotDocuments(machine.documents, slot);
+                if (docs.length === 1) {
+                  return (
+                    <a
+                      key={slot.key}
+                      href={docs[0].downloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '6px 10px',
+                        borderRadius: 8,
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        color: '#1769ff',
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <span>{slot.label}</span>
+                      <ExternalLink size={13} />
+                    </a>
+                  );
+                }
+                if (docs.length > 1) {
+                  return (
+                    <div
+                      key={slot.key}
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: 8,
+                        border: '1px solid #bfdbfe',
+                        background: '#eff6ff',
+                        display: 'grid',
+                        gap: 4,
+                      }}
+                    >
+                      <div style={{ fontSize: 12, fontWeight: 800, color: '#1d4ed8' }}>
+                        {slot.label} ({docs.length})
+                      </div>
+                      {docs.map((d) => (
+                        <a
+                          key={d.id}
+                          href={d.downloadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            fontSize: 12,
+                            color: '#1769ff',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {stripSlotTag(d.title)}
+                          </span>
+                          <ExternalLink size={12} style={{ flexShrink: 0, marginLeft: 6 }} />
+                        </a>
+                      ))}
+                    </div>
+                  );
+                }
+                return (
                   <button
-                    key={kind}
+                    key={slot.key}
                     type="button"
-                    onClick={() => setDocKind(kind)}
+                    onClick={() => setDocKind(slot.kind)}
                     style={{
                       textAlign: 'left',
                       padding: '6px 10px',
@@ -329,199 +371,349 @@ export function MachineryDetailModal({
                       cursor: 'pointer',
                     }}
                   >
-                    {label}
+                    {slot.label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Column 2: Location & Service / UTTM Reports */}
-          <div style={{ display: 'grid', gap: 12 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--muted)' }}>
-              Location: <span style={{ color: 'var(--text)' }}>{machine.siteName ?? '—'}</span>
-            </div>
-            <div
-              style={{
-                height: 200,
-                borderRadius: 14,
-                border: '1px solid #e2e8f0',
-                background: '#ffffff',
-                boxShadow: '0 6px 18px rgba(15, 23, 42, 0.05)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'flex-end',
-                alignItems: 'center',
-                padding: 16,
-                textAlign: 'center',
-              }}
-            >
-              <Cog size={36} color="#94a3b8" style={{ marginBottom: 'auto', marginTop: 46 }} />
-              <div style={{ fontWeight: 700, fontSize: 15, color: '#0f172a' }}>Before / Service</div>
-            </div>
-            <div style={{ display: 'grid', gap: 4, fontSize: 13.5, color: '#334155' }}>
-              <div><strong>Status:</strong> {machine.inUse ? 'In Use' : 'Not in Use'}</div>
-              <div><strong>CF Expiry:</strong> {machine.cfExpiryDate ?? 'Not set'}</div>
-            </div>
-            <div style={{ display: 'grid', gap: 8 }}>
-              <a
-                href={machine.documents.find((d) => d.kind === 'SERVICE_REPORT')?.downloadUrl || '/portal/reports'}
-                target={machine.documents.find((d) => d.kind === 'SERVICE_REPORT') ? '_blank' : undefined}
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  minHeight: 38,
-                  padding: '6px 12px',
-                  borderRadius: 8,
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: '#0f172a',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                }}
-              >
-                <Cog size={14} color="#1769ff" />
-                <span>Service report</span>
-              </a>
-              <a
-                href={machine.documents.find((d) => d.kind === 'INSPECTION_REPORT')?.downloadUrl || '/portal/reports'}
-                target={machine.documents.find((d) => d.kind === 'INSPECTION_REPORT') ? '_blank' : undefined}
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  minHeight: 38,
-                  padding: '6px 12px',
-                  borderRadius: 8,
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: '#0f172a',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                }}
-              >
-                <Cog size={14} color="#1769ff" />
-                <span>UTTM report</span>
-              </a>
-            </div>
-          </div>
+          {/* Column 2: Location, Before Photo & Service / UTTM Reports */}
+          {(() => {
+            const beforePhoto = findExtraPhoto(machine.documents, '[PHOTO:BEFORE]');
+            const serviceDocs = findSlotDocuments(machine.documents, MULTI_DOC_SLOTS[4]);
+            const uttmDocs = findSlotDocuments(machine.documents, MULTI_DOC_SLOTS[5]);
+            return (
+              <div style={{ display: 'grid', gap: 12 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--muted)' }}>
+                  Location: <span style={{ color: 'var(--text)' }}>{machine.siteName ?? '—'}</span>
+                </div>
+                <div
+                  style={{
+                    position: 'relative',
+                    height: 200,
+                    borderRadius: 14,
+                    border: '1px solid #e2e8f0',
+                    background: '#ffffff',
+                    boxShadow: '0 6px 18px rgba(15, 23, 42, 0.05)',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'flex-end',
+                    alignItems: 'center',
+                    textAlign: 'center',
+                  }}
+                >
+                  {beforePhoto ? (
+                    <img
+                      src={beforePhoto.downloadUrl}
+                      alt="Before service"
+                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <Cog size={36} color="#94a3b8" style={{ marginBottom: 'auto', marginTop: 62 }} />
+                  )}
+                  <div
+                    style={{
+                      position: 'relative',
+                      width: 'calc(100% - 20px)',
+                      marginBottom: 10,
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      background: 'rgba(255, 255, 255, 0.92)',
+                      fontWeight: 700,
+                      fontSize: 14.5,
+                      color: '#0f172a',
+                    }}
+                  >
+                    Before
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gap: 4, fontSize: 13.5, color: '#334155' }}>
+                  <div><strong>Status:</strong> {machine.inUse ? 'In Use' : 'Not in Use'}</div>
+                  <div><strong>CF Expiry:</strong> {machine.cfExpiryDate ?? 'Not set'}</div>
+                </div>
+                <div style={{ display: 'grid', gap: 8 }}>
+                  {[
+                    { label: 'Service report', docs: serviceDocs, fallback: '/portal/reports' },
+                    { label: 'UTTM report', docs: uttmDocs, fallback: '/portal/reports' },
+                  ].map((item) =>
+                    item.docs.length > 1 ? (
+                      <div
+                        key={item.label}
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: 8,
+                          border: '1px solid #bfdbfe',
+                          background: '#eff6ff',
+                          display: 'grid',
+                          gap: 4,
+                        }}
+                      >
+                        <div style={{ fontSize: 12.5, fontWeight: 800, color: '#1d4ed8' }}>
+                          {item.label} ({item.docs.length})
+                        </div>
+                        {item.docs.map((d) => (
+                          <a
+                            key={d.id}
+                            href={d.downloadUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ fontSize: 12, color: '#1769ff', textDecoration: 'none' }}
+                          >
+                            {stripSlotTag(d.title)}
+                          </a>
+                        ))}
+                      </div>
+                    ) : (
+                      <a
+                        key={item.label}
+                        href={item.docs[0]?.downloadUrl || item.fallback}
+                        target={item.docs[0] ? '_blank' : undefined}
+                        rel="noopener noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          minHeight: 38,
+                          padding: '6px 12px',
+                          borderRadius: 8,
+                          border: '1px solid #cbd5e1',
+                          background: '#ffffff',
+                          color: '#0f172a',
+                          fontSize: 13,
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                        }}
+                      >
+                        <Cog size={14} color="#1769ff" />
+                        <span>{item.label}</span>
+                      </a>
+                    )
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Column 3: Safety Valve */}
-          <div style={{ display: 'grid', gap: 12 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'transparent', userSelect: 'none' }}>
-              &nbsp;
-            </div>
-            <div
-              style={{
-                height: 200,
-                borderRadius: 14,
-                border: '1px solid #e2e8f0',
-                background: '#ffffff',
-                boxShadow: '0 6px 18px rgba(15, 23, 42, 0.05)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'flex-end',
-                alignItems: 'center',
-                padding: 16,
-                textAlign: 'center',
-              }}
-            >
-              <Cog size={36} color="#94a3b8" style={{ marginBottom: 'auto', marginTop: 46 }} />
-              <div style={{ fontWeight: 700, fontSize: 15, color: '#0f172a' }}>Safety valve</div>
-            </div>
-            <div style={{ display: 'grid', gap: 4, fontSize: 13.5, color: '#334155' }}>
-              <div><strong>Set pressure:</strong> {machine.capacityOrPressure ?? '—'}</div>
-              <div>
-                <strong>Calibrated date:</strong>{' '}
-                {machine.documents.find((d) => d.kind === 'CALIBRATION_CERT')?.issuedDate ?? '—'}
+          {(() => {
+            const svPhoto = findExtraPhoto(machine.documents, '[PHOTO:SV]');
+            const svDocs = findSlotDocuments(machine.documents, MULTI_DOC_SLOTS[6]);
+            return (
+              <div style={{ display: 'grid', gap: 12 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'transparent', userSelect: 'none' }}>
+                  &nbsp;
+                </div>
+                <div
+                  style={{
+                    position: 'relative',
+                    height: 200,
+                    borderRadius: 14,
+                    border: '1px solid #e2e8f0',
+                    background: '#ffffff',
+                    boxShadow: '0 6px 18px rgba(15, 23, 42, 0.05)',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'flex-end',
+                    alignItems: 'center',
+                    textAlign: 'center',
+                  }}
+                >
+                  {svPhoto ? (
+                    <img
+                      src={svPhoto.downloadUrl}
+                      alt="Safety valve"
+                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <Cog size={36} color="#94a3b8" style={{ marginBottom: 'auto', marginTop: 62 }} />
+                  )}
+                  <div
+                    style={{
+                      position: 'relative',
+                      width: 'calc(100% - 20px)',
+                      marginBottom: 10,
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      background: 'rgba(255, 255, 255, 0.92)',
+                      fontWeight: 700,
+                      fontSize: 14.5,
+                      color: '#0f172a',
+                    }}
+                  >
+                    Safety valve
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gap: 4, fontSize: 13.5, color: '#334155' }}>
+                  <div><strong>Set pressure:</strong> {machine.capacityOrPressure ?? '—'}</div>
+                  <div><strong>Calibrated date:</strong> {svDocs[0]?.issuedDate ?? '—'}</div>
+                </div>
+                {svDocs.length > 1 ? (
+                  <div
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      border: '1px solid #bfdbfe',
+                      background: '#eff6ff',
+                      display: 'grid',
+                      gap: 4,
+                    }}
+                  >
+                    <div style={{ fontSize: 12.5, fontWeight: 800, color: '#1d4ed8' }}>
+                      SV calibration ({svDocs.length})
+                    </div>
+                    {svDocs.map((d) => (
+                      <a
+                        key={d.id}
+                        href={d.downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: 12, color: '#1769ff', textDecoration: 'none' }}
+                      >
+                        {stripSlotTag(d.title)}
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <a
+                    href={svDocs[0]?.downloadUrl || '/portal/calibration'}
+                    target={svDocs[0] ? '_blank' : undefined}
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      minHeight: 38,
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      background: '#ffffff',
+                      color: '#0f172a',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <Cog size={14} color="#1769ff" />
+                    <span>SV calibration certificate</span>
+                  </a>
+                )}
               </div>
-            </div>
-            <a
-              href={machine.documents.find((d) => d.kind === 'CALIBRATION_CERT')?.downloadUrl || '/portal/calibration'}
-              target={machine.documents.find((d) => d.kind === 'CALIBRATION_CERT') ? '_blank' : undefined}
-              rel="noopener noreferrer"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                minHeight: 38,
-                padding: '6px 12px',
-                borderRadius: 8,
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#0f172a',
-                fontSize: 13,
-                fontWeight: 700,
-                textDecoration: 'none',
-              }}
-            >
-              <Cog size={14} color="#1769ff" />
-              <span>SV calibration certificate</span>
-            </a>
-          </div>
+            );
+          })()}
 
           {/* Column 4: Pressure Gauge */}
-          <div style={{ display: 'grid', gap: 12 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'transparent', userSelect: 'none' }}>
-              &nbsp;
-            </div>
-            <div
-              style={{
-                height: 200,
-                borderRadius: 14,
-                border: '1px solid #e2e8f0',
-                background: '#ffffff',
-                boxShadow: '0 6px 18px rgba(15, 23, 42, 0.05)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'flex-end',
-                alignItems: 'center',
-                padding: 16,
-                textAlign: 'center',
-              }}
-            >
-              <Cog size={36} color="#94a3b8" style={{ marginBottom: 'auto', marginTop: 46 }} />
-              <div style={{ fontWeight: 700, fontSize: 15, color: '#0f172a' }}>Pressure gauge</div>
-            </div>
-            <div style={{ display: 'grid', gap: 4, fontSize: 13.5, color: '#334155' }}>
-              <div><strong>Range / Type:</strong> {machine.model ?? '—'}</div>
-              <div>
-                <strong>Calibrated date:</strong>{' '}
-                {machine.documents.find((d) => d.kind === 'CALIBRATION_CERT')?.issuedDate ?? '—'}
+          {(() => {
+            const pgPhoto = findExtraPhoto(machine.documents, '[PHOTO:PG]');
+            const pgDocs = findSlotDocuments(machine.documents, MULTI_DOC_SLOTS[7]);
+            return (
+              <div style={{ display: 'grid', gap: 12 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: 'transparent', userSelect: 'none' }}>
+                  &nbsp;
+                </div>
+                <div
+                  style={{
+                    position: 'relative',
+                    height: 200,
+                    borderRadius: 14,
+                    border: '1px solid #e2e8f0',
+                    background: '#ffffff',
+                    boxShadow: '0 6px 18px rgba(15, 23, 42, 0.05)',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'flex-end',
+                    alignItems: 'center',
+                    textAlign: 'center',
+                  }}
+                >
+                  {pgPhoto ? (
+                    <img
+                      src={pgPhoto.downloadUrl}
+                      alt="Pressure gauge"
+                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <Cog size={36} color="#94a3b8" style={{ marginBottom: 'auto', marginTop: 62 }} />
+                  )}
+                  <div
+                    style={{
+                      position: 'relative',
+                      width: 'calc(100% - 20px)',
+                      marginBottom: 10,
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      background: 'rgba(255, 255, 255, 0.92)',
+                      fontWeight: 700,
+                      fontSize: 14.5,
+                      color: '#0f172a',
+                    }}
+                  >
+                    Pressure gauge
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gap: 4, fontSize: 13.5, color: '#334155' }}>
+                  <div><strong>Range / Type:</strong> {machine.model ?? '—'}</div>
+                  <div><strong>Calibrated date:</strong> {pgDocs[0]?.issuedDate ?? '—'}</div>
+                </div>
+                {pgDocs.length > 1 ? (
+                  <div
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      border: '1px solid #bfdbfe',
+                      background: '#eff6ff',
+                      display: 'grid',
+                      gap: 4,
+                    }}
+                  >
+                    <div style={{ fontSize: 12.5, fontWeight: 800, color: '#1d4ed8' }}>
+                      PG calibration ({pgDocs.length})
+                    </div>
+                    {pgDocs.map((d) => (
+                      <a
+                        key={d.id}
+                        href={d.downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: 12, color: '#1769ff', textDecoration: 'none' }}
+                      >
+                        {stripSlotTag(d.title)}
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <a
+                    href={pgDocs[0]?.downloadUrl || '/portal/calibration'}
+                    target={pgDocs[0] ? '_blank' : undefined}
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                      minHeight: 38,
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      border: '1px solid #cbd5e1',
+                      background: '#ffffff',
+                      color: '#0f172a',
+                      fontSize: 13,
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <Cog size={14} color="#1769ff" />
+                    <span>PG calibration certificate</span>
+                  </a>
+                )}
               </div>
-            </div>
-            <a
-              href={machine.documents.find((d) => d.kind === 'CALIBRATION_CERT')?.downloadUrl || '/portal/calibration'}
-              target={machine.documents.find((d) => d.kind === 'CALIBRATION_CERT') ? '_blank' : undefined}
-              rel="noopener noreferrer"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                minHeight: 38,
-                padding: '6px 12px',
-                borderRadius: 8,
-                border: '1px solid #cbd5e1',
-                background: '#ffffff',
-                color: '#0f172a',
-                fontSize: 13,
-                fontWeight: 700,
-                textDecoration: 'none',
-              }}
-            >
-              <Cog size={14} color="#1769ff" />
-              <span>PG calibration certificate</span>
-            </a>
-          </div>
+            );
+          })()}
         </div>
 
         {machine.notes ? (

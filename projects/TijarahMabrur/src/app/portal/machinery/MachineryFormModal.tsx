@@ -4,14 +4,12 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import {
   CATEGORY_LABELS,
-  DOC_KIND_LABELS,
   MACHINE_CATEGORIES,
-  MACHINE_DOC_KINDS,
   MACHINE_TYPE_PRESETS,
   type MachineCategoryValue,
-  type MachineDocKindValue,
   type SerializedMachine,
 } from '@/lib/machinery-validation';
+import { EXTRA_PHOTO_SLOTS, MULTI_DOC_SLOTS } from '@/lib/machinery-slots';
 
 interface MachineryFormModalProps {
   machine: SerializedMachine | null;
@@ -78,9 +76,8 @@ export function MachineryFormModal({
   const [notes, setNotes] = useState(machine?.notes ?? '');
 
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [initialDocFile, setInitialDocFile] = useState<File | null>(null);
-  const [initialDocKind, setInitialDocKind] = useState<MachineDocKindValue>('CF');
-  const [initialDocTitle, setInitialDocTitle] = useState('');
+  const [extraPhotos, setExtraPhotos] = useState<Record<string, File | null>>({});
+  const [multiDocs, setMultiDocs] = useState<Record<string, File[]>>({});
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,11 +118,14 @@ export function MachineryFormModal({
       if (photoFile) {
         formData.set('photo', photoFile);
       }
-      if (!isEdit && initialDocFile) {
-        formData.set('initialDoc', initialDocFile);
-        formData.set('initialDocKind', initialDocKind);
-        if (initialDocTitle.trim()) {
-          formData.set('initialDocTitle', initialDocTitle.trim());
+      for (const slot of EXTRA_PHOTO_SLOTS) {
+        const f = extraPhotos[slot.key];
+        if (f) formData.set(slot.key, f);
+      }
+      for (const slot of MULTI_DOC_SLOTS) {
+        const list = multiDocs[slot.key] ?? [];
+        for (const f of list) {
+          formData.append(slot.key, f);
         }
       }
 
@@ -467,58 +467,98 @@ export function MachineryFormModal({
             />
           </div>
 
-          {!isEdit ? (
-            <div
-              style={{
-                border: '1px solid var(--line)',
-                borderRadius: 12,
-                padding: 16,
-                background: '#f8fafc',
-                display: 'grid',
-                gap: 12,
-              }}
-            >
-              <strong style={{ fontSize: 16 }}>Initial Compliance Document (Optional)</strong>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div>
-                  <label htmlFor="init-doc-kind" style={labelStyle}>
-                    Document Category
-                  </label>
-                  <select
-                    id="init-doc-kind"
-                    value={initialDocKind}
-                    onChange={(e) => setInitialDocKind(e.target.value as MachineDocKindValue)}
-                    style={inputStyle}
-                  >
-                    {MACHINE_DOC_KINDS.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {DOC_KIND_LABELS[kind]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="init-doc-title" style={labelStyle}>
-                    Document Title
+          {/* 3 Extra Photo Slots: Before, Safety Valve, Pressure Gauge */}
+          <div
+            style={{
+              border: '1px solid var(--line)',
+              borderRadius: 12,
+              padding: 16,
+              background: '#f8fafc',
+              display: 'grid',
+              gap: 12,
+            }}
+          >
+            <strong style={{ fontSize: 16 }}>Inspection &amp; Component Photos (PNG, JPEG, or WebP)</strong>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
+              {EXTRA_PHOTO_SLOTS.map((slot) => (
+                <div key={slot.key}>
+                  <label htmlFor={`mach-${slot.key}`} style={{ ...labelStyle, fontSize: 14 }}>
+                    {slot.label}
                   </label>
                   <input
-                    id="init-doc-title"
-                    value={initialDocTitle}
-                    onChange={(e) => setInitialDocTitle(e.target.value)}
-                    placeholder="e.g. CF 2026 Certificate"
-                    style={inputStyle}
+                    id={`mach-${slot.key}`}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) =>
+                      setExtraPhotos((prev) => ({
+                        ...prev,
+                        [slot.key]: e.target.files?.[0] ?? null,
+                      }))
+                    }
+                    style={{ ...inputStyle, minHeight: 42, fontSize: 13.5, paddingTop: 8 }}
                   />
                 </div>
-              </div>
-              <input
-                type="file"
-                aria-label="Initial compliance document file"
-                accept="application/pdf,image/png,image/jpeg,image/webp"
-                onChange={(e) => setInitialDocFile(e.target.files?.[0] ?? null)}
-                style={{ ...inputStyle, paddingTop: 9 }}
-              />
+              ))}
             </div>
-          ) : null}
+          </div>
+
+          {/* 8 Multi-File Document Upload Slots */}
+          <div
+            style={{
+              border: '1px solid var(--line)',
+              borderRadius: 12,
+              padding: 16,
+              background: '#f8fafc',
+              display: 'grid',
+              gap: 12,
+            }}
+          >
+            <div>
+              <strong style={{ fontSize: 16 }}>Equipment Documents — 8 Slots (Multiple Files Supported)</strong>
+              <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
+                You can select one or multiple PDF / image files for each document category.
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+              {MULTI_DOC_SLOTS.map((slot) => {
+                const selected = multiDocs[slot.key] ?? [];
+                return (
+                  <div
+                    key={slot.key}
+                    style={{
+                      background: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: 10,
+                      padding: 10,
+                      display: 'grid',
+                      gap: 6,
+                    }}
+                  >
+                    <label htmlFor={`mach-${slot.key}`} style={{ fontWeight: 700, fontSize: 13.5, color: '#0f172a' }}>
+                      {slot.label}
+                    </label>
+                    <input
+                      id={`mach-${slot.key}`}
+                      type="file"
+                      multiple
+                      accept="application/pdf,image/png,image/jpeg,image/webp"
+                      onChange={(e) => {
+                        const list = e.target.files ? Array.from(e.target.files) : [];
+                        setMultiDocs((prev) => ({ ...prev, [slot.key]: list }));
+                      }}
+                      style={{ fontSize: 13 }}
+                    />
+                    {selected.length > 0 ? (
+                      <div style={{ fontSize: 12, color: '#1769ff', fontWeight: 600 }}>
+                        {selected.length} file{selected.length > 1 ? 's' : ''} selected:{' '}
+                        {selected.map((f) => f.name).join(', ')}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
           <div>
             <label htmlFor="mach-notes" style={labelStyle}>
