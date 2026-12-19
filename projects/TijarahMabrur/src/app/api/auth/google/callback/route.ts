@@ -69,28 +69,78 @@ export async function GET(req: NextRequest) {
 
   let user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, email: true, fullName: true, isActive: true },
+    select: {
+      id: true,
+      email: true,
+      fullName: true,
+      staffRole: true,
+      isActive: true,
+      memberships: { select: { orgId: true }, take: 1 },
+    },
   });
 
   let isNewUser = false;
+  let activeOrgId: string | null = null;
+
   if (!user) {
     isNewUser = true;
     const passwordHash = await hashPassword(crypto.randomBytes(32).toString('hex'));
-    user = await prisma.user.create({
-      data: {
-        email,
-        fullName,
-        passwordHash,
-        staffRole: 'NONE',
-        isActive: true,
-        lastLoginAt: new Date(),
-      },
-      select: { id: true, email: true, fullName: true, isActive: true },
+    const created = await prisma.$transaction(async (tx) => {
+      const org = await tx.organisation.create({
+        data: {
+          name: `${fullName}'s Organisation`,
+          contractStatus: 'ACTIVE',
+          sites: { create: { name: 'Main Site' } },
+        },
+        select: { id: true },
+      });
+      const u = await tx.user.create({
+        data: {
+          email,
+          fullName,
+          passwordHash,
+          staffRole: 'NONE',
+          isActive: true,
+          lastLoginAt: new Date(),
+          memberships: {
+            create: { orgId: org.id, role: 'CLIENT_ADMIN' },
+          },
+        },
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          staffRole: true,
+          isActive: true,
+          memberships: { select: { orgId: true }, take: 1 },
+        },
+      });
+      return { user: u, orgId: org.id };
     });
+    user = created.user;
+    activeOrgId = created.orgId;
   } else {
     if (!user.isActive) {
       return NextResponse.redirect(new URL('/login?error=account_disabled', origin));
     }
+
+    if (user.staffRole === 'NONE' && user.memberships.length === 0) {
+      const org = await prisma.organisation.create({
+        data: {
+          name: `${user.fullName}'s Organisation`,
+          contractStatus: 'ACTIVE',
+          sites: { create: { name: 'Main Site' } },
+          memberships: {
+            create: { userId: user.id, role: 'CLIENT_ADMIN' },
+          },
+        },
+        select: { id: true },
+      });
+      activeOrgId = org.id;
+    } else {
+      activeOrgId = user.memberships[0]?.orgId ?? null;
+    }
+
     await prisma.user.update({
       where: { id: user.id },
       data: { lastLoginAt: new Date(), failedLoginAttempts: 0, lockedUntil: null },
@@ -99,7 +149,7 @@ export async function GET(req: NextRequest) {
 
   const session = await createSession({
     userId: user.id,
-    activeOrgId: null,
+    activeOrgId,
     ipAddress: ip,
     userAgent,
   });
@@ -107,6 +157,7 @@ export async function GET(req: NextRequest) {
 
   await writeAuditLog({
     actorId: user.id,
+    orgId: activeOrgId,
     action: isNewUser ? 'USER_REGISTERED' : 'USER_LOGIN',
     entityType: 'User',
     entityId: user.id,

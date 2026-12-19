@@ -56,21 +56,42 @@ export async function POST(req: NextRequest) {
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
-  const user = await prisma.user.create({
-    data: {
-      email,
-      fullName: parsed.data.fullName,
-      passwordHash,
-      staffRole: 'NONE',
-      isActive: true,
-      lastLoginAt: new Date(),
-    },
-    select: { id: true, email: true, fullName: true },
+  const { user, orgId } = await prisma.$transaction(async (tx) => {
+    const createdOrg = await tx.organisation.create({
+      data: {
+        name: `${parsed.data.fullName}'s Organisation`,
+        contractStatus: 'ACTIVE',
+        sites: {
+          create: { name: 'Main Site' },
+        },
+      },
+      select: { id: true },
+    });
+
+    const createdUser = await tx.user.create({
+      data: {
+        email,
+        fullName: parsed.data.fullName,
+        passwordHash,
+        staffRole: 'NONE',
+        isActive: true,
+        lastLoginAt: new Date(),
+        memberships: {
+          create: {
+            orgId: createdOrg.id,
+            role: 'CLIENT_ADMIN',
+          },
+        },
+      },
+      select: { id: true, email: true, fullName: true },
+    });
+
+    return { user: createdUser, orgId: createdOrg.id };
   });
 
   const session = await createSession({
     userId: user.id,
-    activeOrgId: null,
+    activeOrgId: orgId,
     ipAddress: ip,
     userAgent,
   });
@@ -78,6 +99,7 @@ export async function POST(req: NextRequest) {
 
   await writeAuditLog({
     actorId: user.id,
+    orgId,
     action: 'USER_REGISTERED',
     entityType: 'User',
     entityId: user.id,
