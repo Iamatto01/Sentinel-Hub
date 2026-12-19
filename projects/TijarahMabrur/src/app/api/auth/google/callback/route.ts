@@ -125,14 +125,16 @@ export async function GET(req: NextRequest) {
     }
 
     if (user.staffRole === 'NONE' && user.memberships.length === 0) {
+      const existingUserId = user.id;
+      const existingFullName = user.fullName;
       const org = await withTenantContext({ isStaff: true, orgId: null }, (tx) =>
         tx.organisation.create({
           data: {
-            name: `${user.fullName}'s Organisation`,
+            name: `${existingFullName}'s Organisation`,
             contractStatus: 'ACTIVE',
             sites: { create: { name: 'Main Site' } },
             memberships: {
-              create: { userId: user.id, role: 'CLIENT_ADMIN' },
+              create: { userId: existingUserId, role: 'CLIENT_ADMIN' },
             },
           },
           select: { id: true },
