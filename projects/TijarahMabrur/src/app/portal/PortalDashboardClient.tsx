@@ -73,6 +73,86 @@ export function PortalDashboardClient({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [gridWidth, setGridWidth] = useState(1120);
 
+  const [profile, setProfile] = useState<{
+    isStaff: boolean;
+    fullName: string;
+    email: string;
+    phone: string;
+    companyName: string;
+    ssmNo: string;
+    address: string;
+    logoUrl: string | null;
+    completed: boolean;
+  } | null>(null);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profFullName, setProfFullName] = useState('');
+  const [profCompany, setProfCompany] = useState('');
+  const [profSsm, setProfSsm] = useState('');
+  const [profPhone, setProfPhone] = useState('');
+  const [profAddress, setProfAddress] = useState('');
+  const [profLogoFile, setProfLogoFile] = useState<File | null>(null);
+  const [profSaving, setProfSaving] = useState(false);
+  const [profError, setProfError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/portal/profile')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        setProfile(data);
+        setProfFullName(data.fullName || '');
+        setProfCompany(data.companyName || '');
+        setProfSsm(data.ssmNo || '');
+        setProfPhone(data.phone || '');
+        setProfAddress(data.address || '');
+        if (!data.isStaff && !data.completed) {
+          setProfileModalOpen(true);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setProfError(null);
+    setProfSaving(true);
+    try {
+      const fd = new FormData();
+      fd.set('fullName', profFullName);
+      fd.set('companyName', profCompany);
+      fd.set('ssmNo', profSsm);
+      fd.set('phone', profPhone);
+      fd.set('address', profAddress);
+      if (profLogoFile) fd.set('logo', profLogoFile);
+      const res = await fetch('/api/portal/profile', { method: 'POST', body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setProfError(data.error || 'Unable to save profile');
+        return;
+      }
+      setProfile((prev) =>
+        prev
+          ? {
+              ...prev,
+              fullName: data.fullName,
+              companyName: data.companyName,
+              ssmNo: data.ssmNo,
+              phone: data.phone,
+              address: data.address,
+              logoUrl: data.logoUrl ?? prev.logoUrl,
+              completed: true,
+            }
+          : prev
+      );
+      setProfLogoFile(null);
+      setProfileModalOpen(false);
+    } catch {
+      setProfError('Network error while saving profile');
+    } finally {
+      setProfSaving(false);
+    }
+  }
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -386,22 +466,85 @@ export function PortalDashboardClient({
           gap: 14,
         }}
       >
-        <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 6, fontSize: 12.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#bae6fd' }}>
-            <span className="portal-pulse-dot" />
-            <span>OSHone Live Portal</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+          {profile?.logoUrl ? (
+            <img
+              src={profile.logoUrl}
+              alt={profile.companyName || 'Company logo'}
+              style={{
+                width: 58,
+                height: 58,
+                borderRadius: 14,
+                objectFit: 'contain',
+                background: '#ffffff',
+                padding: 4,
+                boxShadow: '0 6px 18px rgba(0,0,0,0.2)',
+                flexShrink: 0,
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: 14,
+                background: 'rgba(255,255,255,0.16)',
+                border: '1px solid rgba(255,255,255,0.26)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 800,
+                fontSize: 22,
+                color: '#ffffff',
+                flexShrink: 0,
+              }}
+            >
+              {(profile?.companyName || profile?.fullName || 'O').charAt(0).toUpperCase()}
+            </div>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 4, fontSize: 12, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#bae6fd' }}>
+              <span className="portal-pulse-dot" />
+              <span>{profile?.companyName || 'OSHone Live Portal'}</span>
+            </div>
+            <h1 style={{ margin: '0 0 4px', fontSize: 28, lineHeight: 1.2, color: '#ffffff' }}>
+              {profile?.completed
+                ? `Welcome back, ${profile.fullName}`
+                : profile?.fullName
+                  ? `Welcome, ${profile.fullName}`
+                  : 'Welcome to OSHone Portal'}
+            </h1>
+            <p style={{ margin: 0, color: '#dbeafe', fontSize: 14.5 }}>
+              {editMode
+                ? 'Design mode active: drag boxes by their top bar, resize from the bottom-right corner, or edit box settings.'
+                : 'Live organisation-scoped overview for machinery, statutory compliance, calibration, and HAFYX.'}
+            </p>
           </div>
-          <h1 style={{ margin: '0 0 6px', fontSize: 30, lineHeight: 1.2, color: '#ffffff' }}>
-            Welcome to OSHone Portal
-          </h1>
-          <p style={{ margin: 0, color: '#dbeafe', fontSize: 15 }}>
-            {editMode
-              ? 'Design mode active: drag boxes by their top bar, resize from the bottom-right corner, or edit box settings.'
-              : 'Live organisation-scoped overview for machinery, statutory compliance, calibration, and HAFYX.'}
-          </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          {profile && !profile.isStaff ? (
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 42,
+                padding: '0 14px',
+                borderRadius: 10,
+                border: '1px solid rgba(255,255,255,0.34)',
+                background: 'rgba(255,255,255,0.14)',
+                color: '#ffffff',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+              }}
+            >
+              Company Profile
+            </button>
+          ) : null}
           <Link
             href="/portal/machinery?add=1"
             style={{
@@ -839,6 +982,152 @@ export function PortalDashboardClient({
           })}
         </GridLayout>
       </div>
+
+      {/* First-Time Client Profile & Company Logo Setup Modal */}
+      {profileModalOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Company profile setup"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 80,
+            background: 'rgba(7, 28, 55, 0.6)',
+            display: 'grid',
+            placeItems: 'center',
+            padding: 16,
+            overflowY: 'auto',
+          }}
+        >
+          <form
+            onSubmit={handleSaveProfile}
+            style={{
+              width: '100%',
+              maxWidth: 520,
+              background: '#ffffff',
+              borderRadius: 18,
+              padding: 24,
+              boxShadow: '0 24px 50px rgba(7, 28, 55, 0.3)',
+              display: 'grid',
+              gap: 14,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#1769ff', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                {profile?.completed ? 'Company Profile' : 'First-Time Setup'}
+              </div>
+              <h2 style={{ margin: '4px 0 4px', fontSize: 22, color: '#0f172a' }}>
+                {profile?.completed ? 'Update Company Profile & Logo' : 'Welcome! Set up your profile'}
+              </h2>
+              <p style={{ margin: 0, fontSize: 14, color: '#64748b' }}>
+                Add your company details and logo so it appears on your dashboard welcome banner.
+              </p>
+            </div>
+
+            <div style={{ display: 'grid', gap: 10 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>
+                  Your Full Name *
+                </label>
+                <input
+                  required
+                  value={profFullName}
+                  onChange={(e) => setProfFullName(e.target.value)}
+                  style={{ width: '100%', minHeight: 42, padding: '8px 12px', borderRadius: 10, border: '1px solid var(--line)', fontSize: 15 }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>
+                  Company Name *
+                </label>
+                <input
+                  required
+                  value={profCompany}
+                  onChange={(e) => setProfCompany(e.target.value)}
+                  placeholder="e.g. Syarikat Maju Sdn. Bhd."
+                  style={{ width: '100%', minHeight: 42, padding: '8px 12px', borderRadius: 10, border: '1px solid var(--line)', fontSize: 15 }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>
+                    SSM No.
+                  </label>
+                  <input
+                    value={profSsm}
+                    onChange={(e) => setProfSsm(e.target.value)}
+                    placeholder="Optional"
+                    style={{ width: '100%', minHeight: 42, padding: '8px 12px', borderRadius: 10, border: '1px solid var(--line)', fontSize: 15 }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>
+                    Phone Number
+                  </label>
+                  <input
+                    value={profPhone}
+                    onChange={(e) => setProfPhone(e.target.value)}
+                    placeholder="e.g. 012-3456789"
+                    style={{ width: '100%', minHeight: 42, padding: '8px 12px', borderRadius: 10, border: '1px solid var(--line)', fontSize: 15 }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>
+                  Company Address
+                </label>
+                <input
+                  value={profAddress}
+                  onChange={(e) => setProfAddress(e.target.value)}
+                  placeholder="Optional"
+                  style={{ width: '100%', minHeight: 42, padding: '8px 12px', borderRadius: 10, border: '1px solid var(--line)', fontSize: 15 }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 13.5, fontWeight: 700, marginBottom: 4 }}>
+                  Company Logo (PNG, JPEG, or WebP)
+                </label>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => setProfLogoFile(e.target.files?.[0] ?? null)}
+                  style={{ width: '100%', fontSize: 14 }}
+                />
+              </div>
+            </div>
+
+            {profError ? (
+              <div role="alert" style={{ padding: '10px 12px', borderRadius: 8, background: 'var(--red-soft)', color: '#991b1b', fontSize: 13.5, fontWeight: 600 }}>
+                {profError}
+              </div>
+            ) : null}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 4 }}>
+              {profile?.completed ? (
+                <button
+                  type="button"
+                  onClick={() => setProfileModalOpen(false)}
+                  style={{ minHeight: 42, padding: '0 16px', borderRadius: 10, border: '1px solid var(--line)', background: '#ffffff', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+              ) : null}
+              <button
+                type="submit"
+                disabled={profSaving}
+                style={{ minHeight: 42, padding: '0 18px', borderRadius: 10, border: 'none', background: '#1769ff', color: '#ffffff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer' }}
+              >
+                {profSaving ? 'Saving...' : 'Save Profile'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
 }
