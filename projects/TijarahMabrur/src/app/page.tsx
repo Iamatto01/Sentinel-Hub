@@ -180,32 +180,83 @@ export default function HomePage() {
           </p>
 
           <div className="wx-clients-row">
-            {WIX_EXACT.clients.map((c) => (
+            {[
+              {
+                name: 'Oleon',
+                svg: (
+                  <svg viewBox="0 0 180 56" width="140" height="44" aria-label="Oleon">
+                    <circle cx="28" cy="28" r="18" fill="#16a34a" opacity="0.15" />
+                    <path d="M28 12c8 0 14 7 14 16s-6 16-14 16-14-7-14-16c0-5 2-9 5-12-1 6 3 10 9 10 4 0 7-3 7-7 0-3-2-5-5-6 0 0 1-1-2-1Z" fill="#15803d" />
+                    <text x="54" y="36" fontFamily="Inter, Arial, sans-serif" fontSize="26" fontWeight="800" fill="#166534" letterSpacing="-0.5">oleon</text>
+                  </svg>
+                ),
+              },
+              {
+                name: 'Micron',
+                svg: (
+                  <svg viewBox="0 0 180 56" width="140" height="44" aria-label="Micron">
+                    <ellipse cx="90" cy="28" rx="68" ry="18" fill="none" stroke="#0077c8" strokeWidth="3.2" transform="rotate(-10 90 28)" />
+                    <text x="90" y="35" textAnchor="middle" fontFamily="Inter, Arial, sans-serif" fontSize="23" fontWeight="800" fill="#0077c8" letterSpacing="0.5">micron</text>
+                  </svg>
+                ),
+              },
+              {
+                name: 'Malaysia Airlines',
+                svg: (
+                  <svg viewBox="0 0 190 56" width="150" height="44" aria-label="Malaysia Airlines">
+                    <path d="M18 38 C28 16, 48 12, 62 18 C48 20, 38 26, 32 38 Z" fill="#dc2626" />
+                    <path d="M24 38 C32 22, 46 18, 56 22 C44 24, 38 29, 34 38 Z" fill="#1d4ed8" />
+                    <text x="68" y="27" fontFamily="Inter, Arial, sans-serif" fontSize="16" fontWeight="800" fill="#0f2d5e" letterSpacing="-0.3">malaysia</text>
+                    <text x="68" y="42" fontFamily="Inter, Arial, sans-serif" fontSize="12" fontWeight="700" fill="#dc2626" letterSpacing="1.6">AIRLINES</text>
+                  </svg>
+                ),
+              },
+              {
+                name: 'Malaysia Airports',
+                svg: (
+                  <svg viewBox="0 0 190 56" width="150" height="44" aria-label="Malaysia Airports">
+                    <path d="M22 36 L34 16 L46 36 L39 36 L34 26 L29 36 Z" fill="#1d4ed8" />
+                    <path d="M31 20 L48 14 L42 24 Z" fill="#eab308" />
+                    <text x="56" y="26" fontFamily="Inter, Arial, sans-serif" fontSize="14.5" fontWeight="800" fill="#0f2d5e">MALAYSIA</text>
+                    <text x="56" y="41" fontFamily="Inter, Arial, sans-serif" fontSize="12.5" fontWeight="700" fill="#2563eb" letterSpacing="1.2">AIRPORTS</text>
+                  </svg>
+                ),
+              },
+              {
+                name: 'HICOM-YAMAHA',
+                svg: (
+                  <svg viewBox="0 0 190 56" width="150" height="44" aria-label="HICOM-YAMAHA">
+                    <circle cx="28" cy="28" r="15" fill="none" stroke="#b91c1c" strokeWidth="3" />
+                    <path d="M28 15 L28 41 M17 22 L39 34 M39 22 L17 34" stroke="#b91c1c" strokeWidth="2.4" strokeLinecap="round" />
+                    <text x="52" y="26" fontFamily="Inter, Arial, sans-serif" fontSize="14" fontWeight="800" fill="#1e293b">HICOM</text>
+                    <text x="52" y="42" fontFamily="Inter, Arial, sans-serif" fontSize="14.5" fontWeight="800" fill="#b91c1c" letterSpacing="0.8">YAMAHA</text>
+                  </svg>
+                ),
+              },
+              {
+                name: 'SIRIM QAS',
+                svg: (
+                  <svg viewBox="0 0 180 56" width="140" height="44" aria-label="SIRIM QAS">
+                    <rect x="16" y="14" width="28" height="28" rx="7" fill="#0f2d5e" />
+                    <text x="30" y="34" textAnchor="middle" fontFamily="Inter, Arial, sans-serif" fontSize="16" fontWeight="900" fill="#fbbf24">S</text>
+                    <text x="52" y="27" fontFamily="Inter, Arial, sans-serif" fontSize="18" fontWeight="900" fill="#0f2d5e" letterSpacing="1">SIRIM</text>
+                    <text x="52" y="41" fontFamily="Inter, Arial, sans-serif" fontSize="11" fontWeight="700" fill="#1d4ed8" letterSpacing="1.6">QAS INT.</text>
+                  </svg>
+                ),
+              },
+            ].map((c) => (
               <div
                 key={c.name}
                 className="wx-client-card"
                 title={c.name}
                 style={{
                   display: 'flex',
-                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 6,
                   padding: '12px 14px',
-                  textAlign: 'center',
                 }}
               >
-                <span
-                  style={{
-                    fontSize: 15,
-                    fontWeight: 800,
-                    letterSpacing: '-0.02em',
-                    color: '#0f172a',
-                    lineHeight: 1.2,
-                  }}
-                >
-                  {c.name}
-                </span>
+                {c.svg}
               </div>
             ))}
           </div>

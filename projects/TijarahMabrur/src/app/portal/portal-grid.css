@@ -50,9 +50,9 @@ main table td {
   overflow-wrap: break-word;
 }
 
-/* Allow dashboard grid cards to wrap cleanly without clipping */
+/* Allow dashboard grid cards to display cleanly without unnecessary scrollbars */
 .portal-grid-wrapper .react-grid-item > div {
-  overflow: auto;
+  overflow: hidden;
   animation: portalCardRise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -254,6 +254,25 @@ main table td {
 
   .portal-grid-wrapper {
     overflow-x: hidden;
+  }
+
+  .portal-grid-wrapper .react-grid-layout {
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .portal-grid-wrapper .react-grid-item {
+    position: relative !important;
+    transform: none !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .portal-grid-wrapper .react-grid-item > div {
+    height: auto !important;
+    overflow: visible !important;
   }
 }
 

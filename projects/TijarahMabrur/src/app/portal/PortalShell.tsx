@@ -73,7 +73,7 @@ export function PortalShell({
               <strong style={{ fontSize: 22, letterSpacing: '-0.02em' }}>OSHone</strong>
             </div>
             <div style={{ marginTop: 4, fontSize: 14, color: '#c8d6e8' }}>
-              Tijarah Mabrur Portal
+              OSHone Portal
             </div>
           </div>
 
