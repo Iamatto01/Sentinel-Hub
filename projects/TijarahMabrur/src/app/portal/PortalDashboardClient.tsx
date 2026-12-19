@@ -287,48 +287,87 @@ export function PortalDashboardClient({
           </p>
         );
       case 'machinery_table':
-        return summary.machines.length === 0 ? (
-          <p style={{ margin: 0, color: 'var(--muted)', fontSize: 16 }}>
-            No machinery records found for this account yet.
-          </p>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15 }}>
-              <thead>
-                <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--line)' }}>
-                  <th style={{ padding: '10px 8px' }}>Category</th>
-                  <th style={{ padding: '10px 8px' }}>Registration No.</th>
-                  <th style={{ padding: '10px 8px' }}>Machinery Name</th>
-                  <th style={{ padding: '10px 8px' }}>Location</th>
-                  <th style={{ padding: '10px 8px' }}>CF Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {summary.machines.map((m) => (
-                  <tr key={m.id} style={{ borderBottom: '1px solid #edf1f5' }}>
-                    <td style={{ padding: '10px 8px', fontWeight: 700 }}>{m.category}</td>
-                    <td style={{ padding: '10px 8px' }}>{m.registrationNo}</td>
-                    <td style={{ padding: '10px 8px' }}>{m.name}</td>
-                    <td style={{ padding: '10px 8px' }}>{m.siteName ?? '—'}</td>
-                    <td style={{ padding: '10px 8px' }}>
-                      <span
-                        style={{
-                          display: 'inline-block',
-                          padding: '4px 10px',
-                          borderRadius: 999,
-                          fontWeight: 700,
-                          fontSize: 14,
-                          ...badgeStyle(m.expiryStatus),
-                        }}
-                      >
-                        {m.expiryStatus}
-                        {m.daysRemaining !== null ? ` (${m.daysRemaining}d)` : ''}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        return (
+          <div style={{ display: 'grid', gap: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 14, color: 'var(--muted)' }}>
+                {summary.machines.length} registered {summary.machines.length === 1 ? 'machine' : 'machines'}
+              </span>
+              <Link
+                href="/portal/machinery?add=1"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 14px',
+                  borderRadius: 10,
+                  background: '#1769ff',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: 14,
+                  textDecoration: 'none',
+                }}
+              >
+                + Add Machinery
+              </Link>
+            </div>
+            {summary.machines.length === 0 ? (
+              <div
+                style={{
+                  padding: '24px 16px',
+                  borderRadius: 12,
+                  border: '1px dashed var(--line)',
+                  textAlign: 'center',
+                  color: 'var(--muted)',
+                  fontSize: 15,
+                }}
+              >
+                No machinery records found yet. Click <strong>+ Add Machinery</strong> to register your first unit.
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15 }}>
+                  <thead>
+                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--line)' }}>
+                      <th style={{ padding: '10px 8px' }}>Category</th>
+                      <th style={{ padding: '10px 8px' }}>Registration No.</th>
+                      <th style={{ padding: '10px 8px' }}>Machinery Name</th>
+                      <th style={{ padding: '10px 8px' }}>Location</th>
+                      <th style={{ padding: '10px 8px' }}>CF Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.machines.map((m) => (
+                      <tr key={m.id} style={{ borderBottom: '1px solid #edf1f5' }}>
+                        <td style={{ padding: '10px 8px', fontWeight: 700 }}>{m.category}</td>
+                        <td style={{ padding: '10px 8px' }}>
+                          <Link href={`/portal/machinery?view=${m.id}`} style={{ color: '#1769ff', fontWeight: 700, textDecoration: 'none' }}>
+                            {m.registrationNo}
+                          </Link>
+                        </td>
+                        <td style={{ padding: '10px 8px' }}>{m.name}</td>
+                        <td style={{ padding: '10px 8px' }}>{m.siteName ?? '—'}</td>
+                        <td style={{ padding: '10px 8px' }}>
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              padding: '4px 10px',
+                              borderRadius: 999,
+                              fontWeight: 700,
+                              fontSize: 14,
+                              ...badgeStyle(m.expiryStatus),
+                            }}
+                          >
+                            {m.expiryStatus}
+                            {m.daysRemaining !== null ? ` (${m.daysRemaining}d)` : ''}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         );
     }
@@ -336,8 +375,9 @@ export function PortalDashboardClient({
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      {/* Header & Admin Design Mode Toggle */}
+      {/* Animated Welcome Banner & Admin Design Mode Toggle */}
       <div
+        className="portal-welcome-banner"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -347,15 +387,41 @@ export function PortalDashboardClient({
         }}
       >
         <div>
-          <h1 style={{ margin: '0 0 6px', fontSize: 30, lineHeight: 1.2 }}>Portal Dashboard</h1>
-          <p style={{ margin: 0, color: 'var(--muted)', fontSize: 16 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 6, fontSize: 12.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#bae6fd' }}>
+            <span className="portal-pulse-dot" />
+            <span>OSHone Live Portal</span>
+          </div>
+          <h1 style={{ margin: '0 0 6px', fontSize: 30, lineHeight: 1.2, color: '#ffffff' }}>
+            Welcome to OSHone Portal
+          </h1>
+          <p style={{ margin: 0, color: '#dbeafe', fontSize: 15 }}>
             {editMode
               ? 'Design mode active: drag boxes by their top bar, resize from the bottom-right corner, or edit box settings.'
-              : 'Live organisation-scoped overview from OSHone.'}
+              : 'Live organisation-scoped overview for machinery, statutory compliance, calibration, and HAFYX.'}
           </p>
         </div>
 
-        {canCustomize && !editMode ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Link
+            href="/portal/machinery?add=1"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              minHeight: 44,
+              padding: '0 16px',
+              borderRadius: 10,
+              background: '#ffffff',
+              color: '#0b1f44',
+              fontWeight: 800,
+              fontSize: 14.5,
+              textDecoration: 'none',
+              boxShadow: '0 6px 16px rgba(0, 0, 0, 0.16)',
+            }}
+          >
+            + Add Machinery
+          </Link>
+          {canCustomize && !editMode ? (
           <button
             type="button"
             onClick={() => {
@@ -380,6 +446,7 @@ export function PortalDashboardClient({
             <span>Customize Layout</span>
           </button>
         ) : null}
+        </div>
       </div>
 
       {/* Admin Design Toolbar */}

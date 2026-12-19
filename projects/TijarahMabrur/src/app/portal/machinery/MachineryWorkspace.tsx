@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Cog, Download, FileText, Plus, Search } from 'lucide-react';
 import {
   CATEGORY_LABELS,
@@ -57,6 +57,19 @@ export function MachineryWorkspace({
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingMachine, setEditingMachine] = useState<SerializedMachine | null>(null);
   const [detailMachine, setDetailMachine] = useState<SerializedMachine | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('add') === '1') {
+      setEditingMachine(null);
+      setFormModalOpen(true);
+    }
+    const viewId = params.get('view');
+    if (viewId) {
+      const target = initialMachines.find((m) => m.id === viewId);
+      if (target) setDetailMachine(target);
+    }
+  }, [initialMachines]);
 
   const customerSummaries = useMemo(() => {
     if (!isStaff) return [];
