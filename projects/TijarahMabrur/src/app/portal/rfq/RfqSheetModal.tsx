@@ -750,7 +750,15 @@ export function RfqSheetModal({
                   }}
                 >
                   {V5_SOURCES.map((s) => (
-                    <option key={s} value={s}>
+                    <option
+                      key={s}
+                      value={s}
+                      style={
+                        s.toUpperCase() === 'TMSB'
+                          ? { background: '#e0f2fe', color: '#0369a1' }
+                          : { background: '#ffffff', color: '#0f172a' }
+                      }
+                    >
                       {s}
                     </option>
                   ))}
@@ -772,7 +780,17 @@ export function RfqSheetModal({
                   }}
                 >
                   {V5_OPEN_BY.map((o) => (
-                    <option key={o} value={o}>
+                    <option
+                      key={o}
+                      value={o}
+                      style={
+                        o.toLowerCase() === 'leena'
+                          ? { background: '#dcfce7', color: '#166534' }
+                          : o.toLowerCase() === 'shalihin'
+                            ? { background: '#f3e8ff', color: '#6b21a8' }
+                            : { background: '#ffffff', color: '#0f172a' }
+                      }
+                    >
                       {o}
                     </option>
                   ))}
@@ -796,7 +814,19 @@ export function RfqSheetModal({
                   }}
                 >
                   {V5_PRIORITIES.map((p) => (
-                    <option key={p} value={p}>
+                    <option
+                      key={p}
+                      value={p}
+                      style={
+                        p.toLowerCase() === 'low'
+                          ? { background: '#dcfce7', color: '#166534' }
+                          : p.toLowerCase() === 'urgent'
+                            ? { background: '#fee2e2', color: '#991b1b' }
+                            : p.toLowerCase() === 'high'
+                              ? { background: '#ffedd5', color: '#9a3412' }
+                              : { background: '#fef3c7', color: '#92400e' }
+                      }
+                    >
                       {p}
                     </option>
                   ))}
