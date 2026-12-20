@@ -198,6 +198,45 @@ export function RfqSheetModal({
     }));
   }
 
+  async function handleSummaryImagesUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    const toDataUrl = (file: File) =>
+      new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Invalid image'));
+          img.onload = () => {
+            const maxW = 960;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return resolve(String(reader.result));
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+
+    try {
+      const urls = await Promise.all(files.slice(0, 6).map(toDataUrl));
+      setDetails((prev) => ({
+        ...prev,
+        summaryImages: [...(prev.summaryImages ?? []), ...urls].slice(0, 10),
+      }));
+    } catch {
+      setError('Unable to process one or more selected images.');
+    }
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -945,6 +984,90 @@ export function RfqSheetModal({
                   />
                 </div>
               ))}
+              {sec.key === 'summaryRemarks' ? (
+                <div style={{ marginTop: 6, paddingTop: 10, borderTop: '1px dashed var(--line)', display: 'grid', gap: 8 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#334155' }}>
+                      Summary Images ({details.summaryImages?.length ?? 0}/10)
+                    </span>
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        minHeight: 32,
+                        padding: '0 10px',
+                        borderRadius: 6,
+                        border: '1px solid #1769ff',
+                        background: '#eff6ff',
+                        color: '#1769ff',
+                        fontSize: 13,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      + Add Image
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleSummaryImagesUpload}
+                        style={{ display: 'none' }}
+                      />
+                    </label>
+                  </div>
+                  {(details.summaryImages ?? []).length > 0 ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: 8 }}>
+                      {(details.summaryImages ?? []).map((src, imgIdx) => (
+                        <div
+                          key={imgIdx}
+                          style={{
+                            position: 'relative',
+                            height: 82,
+                            borderRadius: 8,
+                            overflow: 'hidden',
+                            border: '1px solid var(--line)',
+                            background: '#f8fafc',
+                          }}
+                        >
+                          <img
+                            src={src}
+                            alt={`Summary ${imgIdx + 1}`}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                          <button
+                            type="button"
+                            aria-label={`Remove summary image ${imgIdx + 1}`}
+                            onClick={() =>
+                              setDetails((prev) => ({
+                                ...prev,
+                                summaryImages: (prev.summaryImages ?? []).filter((_, idx) => idx !== imgIdx),
+                              }))
+                            }
+                            style={{
+                              position: 'absolute',
+                              top: 4,
+                              right: 4,
+                              width: 22,
+                              height: 22,
+                              borderRadius: 999,
+                              border: 'none',
+                              background: 'rgba(15, 23, 42, 0.78)',
+                              color: '#ffffff',
+                              fontSize: 13,
+                              fontWeight: 800,
+                              lineHeight: 1,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

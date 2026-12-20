@@ -176,6 +176,7 @@ export const rfqDetailsSchema = z.object({
   issues: z.array(z.string().max(400)).default([]),
   progressUpdates: z.array(z.string().max(400)).default([]),
   summaryRemarks: z.array(z.string().max(400)).default([]),
+  summaryImages: z.array(z.string().max(600_000)).max(10).default([]),
   terms: z.array(z.string().max(400)).default(['', '', '', '', '']),
   quoteItems: z.array(rfqLineItemSchema).default([]),
   supplierCosts: z.array(rfqLineItemSchema).default([]),
@@ -271,6 +272,7 @@ export function createDefaultRfqDetails(): RfqDetails {
     issues: [''],
     progressUpdates: [''],
     summaryRemarks: [''],
+    summaryImages: [],
     terms: ['', '', '', '', ''],
     quoteItems: [
       { id: 'q_1', item: '', qty: 1, price: 0, day: 1 },
