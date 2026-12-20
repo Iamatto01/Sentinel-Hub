@@ -658,17 +658,18 @@ export function RfqSheetModal({
               </div>
               <div>
                 <label style={labelStyle}>State</label>
-                <input
-                  list="v5-state-list"
+                <select
                   value={stateName}
                   onChange={(e) => setStateName(e.target.value)}
                   style={inputStyle}
-                />
-                <datalist id="v5-state-list">
+                >
+                  <option value="">Select state...</option>
                   {V5_STATES.map((st) => (
-                    <option key={st} value={st} />
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
                   ))}
-                </datalist>
+                </select>
               </div>
               <div>
                 <label style={labelStyle}>Date</label>
@@ -737,7 +738,17 @@ export function RfqSheetModal({
               </div>
               <div>
                 <label style={labelStyle}>Source</label>
-                <select value={source} onChange={(e) => setSource(e.target.value)} style={inputStyle}>
+                <select
+                  value={source}
+                  onChange={(e) => setSource(e.target.value)}
+                  style={{
+                    ...inputStyle,
+                    fontWeight: 700,
+                    ...(source.toUpperCase() === 'TMSB'
+                      ? { background: '#e0f2fe', color: '#0369a1', borderColor: '#7dd3fc' }
+                      : {}),
+                  }}
+                >
                   {V5_SOURCES.map((s) => (
                     <option key={s} value={s}>
                       {s}
@@ -747,7 +758,19 @@ export function RfqSheetModal({
               </div>
               <div>
                 <label style={labelStyle}>Open By</label>
-                <select value={openBy} onChange={(e) => setOpenBy(e.target.value)} style={inputStyle}>
+                <select
+                  value={openBy}
+                  onChange={(e) => setOpenBy(e.target.value)}
+                  style={{
+                    ...inputStyle,
+                    fontWeight: 700,
+                    ...(openBy.toLowerCase() === 'leena'
+                      ? { background: '#dcfce7', color: '#166534', borderColor: '#86efac' }
+                      : openBy.toLowerCase() === 'shalihin'
+                        ? { background: '#f3e8ff', color: '#6b21a8', borderColor: '#d8b4fe' }
+                        : {}),
+                  }}
+                >
                   {V5_OPEN_BY.map((o) => (
                     <option key={o} value={o}>
                       {o}
@@ -760,7 +783,17 @@ export function RfqSheetModal({
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
-                  style={inputStyle}
+                  style={{
+                    ...inputStyle,
+                    fontWeight: 700,
+                    ...(priority.toLowerCase() === 'low'
+                      ? { background: '#dcfce7', color: '#166534', borderColor: '#86efac' }
+                      : priority.toLowerCase() === 'urgent'
+                        ? { background: '#fee2e2', color: '#991b1b', borderColor: '#fca5a5' }
+                        : priority.toLowerCase() === 'high'
+                          ? { background: '#ffedd5', color: '#9a3412', borderColor: '#fdba74' }
+                          : { background: '#fef3c7', color: '#92400e', borderColor: '#fcd34d' }),
+                  }}
                 >
                   {V5_PRIORITIES.map((p) => (
                     <option key={p} value={p}>
