@@ -105,7 +105,8 @@ export function PortalDashboardClient({
         setProfSsm(data.ssmNo || '');
         setProfPhone(data.phone || '');
         setProfAddress(data.address || '');
-        if (!data.isStaff && !data.completed) {
+        const params = new URLSearchParams(window.location.search);
+        if ((!data.isStaff && !data.completed) || params.get('editProfile') === '1') {
           setProfileModalOpen(true);
         }
       })

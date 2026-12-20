@@ -141,10 +141,34 @@ export function PortalShell({
           fontSize: 14,
           color: '#d8e5f5',
           marginTop: 20,
+          display: 'grid',
+          gap: 10,
         }}
       >
-        <div style={{ fontWeight: 700, color: '#ffffff' }}>{fullName}</div>
-        <div style={{ marginTop: 4, wordBreak: 'break-word' }}>{activeOrg}</div>
+        <div>
+          <div style={{ fontWeight: 700, color: '#ffffff' }}>{fullName}</div>
+          <div style={{ marginTop: 4, wordBreak: 'break-word' }}>{activeOrg}</div>
+        </div>
+        <Link
+          href="/portal?editProfile=1"
+          onClick={() => setMobileOpen(false)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: 36,
+            padding: '0 12px',
+            borderRadius: 8,
+            border: '1px solid rgba(255, 255, 255, 0.24)',
+            background: 'rgba(255, 255, 255, 0.1)',
+            color: '#ffffff',
+            fontSize: 13.5,
+            fontWeight: 700,
+            textDecoration: 'none',
+          }}
+        >
+          Edit Profile
+        </Link>
       </div>
     </>
   );
