@@ -467,17 +467,17 @@ export function PortalDashboardClient({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
-          {profile?.logoUrl ? (
+          {profile?.logoUrl || profile?.isStaff ? (
             <img
-              src={profile.logoUrl}
-              alt={profile.companyName || 'Company logo'}
+              src={profile?.logoUrl || '/icon.png'}
+              alt={profile?.companyName || 'Tijarah Mabrur'}
               style={{
                 width: 58,
                 height: 58,
                 borderRadius: 14,
                 objectFit: 'contain',
                 background: '#ffffff',
-                padding: 4,
+                padding: 5,
                 boxShadow: '0 6px 18px rgba(0,0,0,0.2)',
                 flexShrink: 0,
               }}
