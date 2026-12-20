@@ -1238,6 +1238,7 @@ export function V5Workspace({
                                   issues: [''],
                                   progressUpdates: [''],
                                   summaryRemarks: [''],
+                                  summaryImages: [],
                                   terms: ['', '', '', '', ''],
                                   quoteItems: [
                                     { id: 'q_1', item: '', qty: 1, price: 0, day: 1 },
