@@ -10,6 +10,11 @@ interface SwpGeneratorPanelProps {
   selectedActivityId: string | null;
   onSelectActivity: (activityId: string) => void;
   onAssessmentUpdated: (assessment: SerializedAssessment) => void;
+  onNewAssessment?: () => void;
+  onBrowseAssessments?: () => void;
+  onOpenRisk?: () => void;
+  onLoadDemo?: () => void;
+  hasAssessments?: boolean;
 }
 
 export function SwpGeneratorPanel({
@@ -17,6 +22,11 @@ export function SwpGeneratorPanel({
   selectedActivityId,
   onSelectActivity,
   onAssessmentUpdated,
+  onNewAssessment,
+  onBrowseAssessments,
+  onOpenRisk,
+  onLoadDemo,
+  hasAssessments = false,
 }: SwpGeneratorPanelProps) {
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
@@ -26,9 +36,68 @@ export function SwpGeneratorPanel({
     return (
       <div style={cardStyle}>
         <h2 style={{ margin: '0 0 8px', fontSize: 22, color: 'var(--navy)' }}>SWP Generator</h2>
-        <p style={{ margin: 0, fontSize: 16, color: 'var(--muted)' }}>
+        <p style={{ margin: '0 0 18px', fontSize: 16, color: 'var(--muted)' }}>
           Select or create an assessment first to generate a 19-section DOSH-aligned Safe Work Procedure.
         </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {onNewAssessment ? (
+            <button
+              type="button"
+              onClick={onNewAssessment}
+              style={{
+                minHeight: 44,
+                padding: '0 18px',
+                borderRadius: 10,
+                border: 'none',
+                background: 'var(--blue)',
+                color: '#ffffff',
+                fontWeight: 700,
+                fontSize: 15,
+                cursor: 'pointer',
+              }}
+            >
+              ＋ Start New Assessment
+            </button>
+          ) : null}
+          {hasAssessments && onBrowseAssessments ? (
+            <button
+              type="button"
+              onClick={onBrowseAssessments}
+              style={{
+                minHeight: 44,
+                padding: '0 18px',
+                borderRadius: 10,
+                border: '1px solid var(--line)',
+                background: '#ffffff',
+                color: 'var(--navy)',
+                fontWeight: 700,
+                fontSize: 15,
+                cursor: 'pointer',
+              }}
+            >
+              Select from My Assessments
+            </button>
+          ) : null}
+          {!hasAssessments && onLoadDemo ? (
+            <button
+              type="button"
+              onClick={onLoadDemo}
+              style={{
+                minHeight: 44,
+                padding: '0 18px',
+                borderRadius: 10,
+                border: '1px solid var(--line)',
+                background: '#ffffff',
+                color: 'var(--navy)',
+                fontWeight: 700,
+                fontSize: 15,
+                cursor: 'pointer',
+              }}
+            >
+              ★ Load Complete Demo
+            </button>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -42,9 +111,28 @@ export function SwpGeneratorPanel({
     return (
       <div style={cardStyle}>
         <h2 style={{ margin: '0 0 8px', fontSize: 22, color: 'var(--navy)' }}>SWP Generator</h2>
-        <p style={{ margin: 0, fontSize: 16, color: 'var(--muted)' }}>
+        <p style={{ margin: '0 0 18px', fontSize: 16, color: 'var(--muted)' }}>
           Add at least one activity in the Risk Assessment wizard before generating an SWP.
         </p>
+        {onOpenRisk ? (
+          <button
+            type="button"
+            onClick={onOpenRisk}
+            style={{
+              minHeight: 44,
+              padding: '0 18px',
+              borderRadius: 10,
+              border: 'none',
+              background: 'var(--blue)',
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: 15,
+              cursor: 'pointer',
+            }}
+          >
+            Open Risk Assessment
+          </button>
+        ) : null}
       </div>
     );
   }

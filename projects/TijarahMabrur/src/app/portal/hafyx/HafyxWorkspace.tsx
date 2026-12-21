@@ -794,6 +794,11 @@ export function HafyxWorkspace({
           selectedActivityId={selectedActivityId}
           onSelectActivity={setSelectedActivityId}
           onAssessmentUpdated={handleAssessmentUpdated}
+          onNewAssessment={() => setActiveTab('new')}
+          onBrowseAssessments={() => setActiveTab('assessments')}
+          onOpenRisk={() => setActiveTab('risk')}
+          onLoadDemo={() => void handleLoadDemo()}
+          hasAssessments={assessments.length > 0}
         />
       )}
 
@@ -863,6 +868,9 @@ export function HafyxWorkspace({
           assessment={currentAssessment}
           canReviewOrApprove={canReviewOrApprove}
           onAssessmentUpdated={handleAssessmentUpdated}
+          onNewAssessment={() => setActiveTab('new')}
+          onBrowseAssessments={() => setActiveTab('assessments')}
+          hasAssessments={assessments.length > 0}
         />
       )}
 

@@ -12,12 +12,18 @@ interface ApprovalsPanelProps {
   assessment: SerializedAssessment | null;
   canReviewOrApprove: boolean;
   onAssessmentUpdated: (assessment: SerializedAssessment) => void;
+  onNewAssessment?: () => void;
+  onBrowseAssessments?: () => void;
+  hasAssessments?: boolean;
 }
 
 export function ApprovalsPanel({
   assessment,
   canReviewOrApprove,
   onAssessmentUpdated,
+  onNewAssessment,
+  onBrowseAssessments,
+  hasAssessments = false,
 }: ApprovalsPanelProps) {
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,9 +34,49 @@ export function ApprovalsPanel({
     return (
       <div style={cardStyle}>
         <h2 style={{ margin: '0 0 8px', fontSize: 24, color: 'var(--navy)' }}>Approvals</h2>
-        <p style={{ margin: 0, fontSize: 16, color: 'var(--muted)' }}>
+        <p style={{ margin: '0 0 18px', fontSize: 16, color: 'var(--muted)' }}>
           Select an assessment first to manage Assessor → Reviewer → Approver sign-offs.
         </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {onNewAssessment ? (
+            <button
+              type="button"
+              onClick={onNewAssessment}
+              style={{
+                minHeight: 44,
+                padding: '0 18px',
+                borderRadius: 10,
+                border: 'none',
+                background: 'var(--blue)',
+                color: '#ffffff',
+                fontWeight: 700,
+                fontSize: 15,
+                cursor: 'pointer',
+              }}
+            >
+              ＋ Start New Assessment
+            </button>
+          ) : null}
+          {hasAssessments && onBrowseAssessments ? (
+            <button
+              type="button"
+              onClick={onBrowseAssessments}
+              style={{
+                minHeight: 44,
+                padding: '0 18px',
+                borderRadius: 10,
+                border: '1px solid var(--line)',
+                background: '#ffffff',
+                color: 'var(--navy)',
+                fontWeight: 700,
+                fontSize: 15,
+                cursor: 'pointer',
+              }}
+            >
+              Select from My Assessments
+            </button>
+          ) : null}
+        </div>
       </div>
     );
   }
